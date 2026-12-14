@@ -1,0 +1,151 @@
+import { describe, expect, test } from 'bun:test';
+import { TOPICS } from '../data/topics/index.js';
+import { SUBJECTS } from '../data/subjects.js';
+import { computeMastery } from '../src/engines/mastery.js';
+import { markQuestion } from '../src/engines/marking.js';
+
+const subjectIds = new Set(SUBJECTS.map((s) => s.id));
+const topicIds = new Set(TOPICS.map((t) => t.id));
+const questionIds = new Set();
+const flashcardIds = new Set();
+
+const pointsOf = (q) => q.points ?? [];
+
+describe('curriculum integrity', () => {
+  test('there are enough subjects and topics to make a real product', () => {
+    expect(SUBJECTS.length).toBeGreaterThanOrEqual(20);
+    expect(TOPICS.length).toBeGreaterThanOrEqual(10);
+  });
+
+  test('every topic is complete and connected', () => {
+    for (const topic of TOPICS) {
+      const where = `topic ${topic.id}`;
+      expect(topic.id, where).toMatch(/^[a-z0-9-]+$/);
+      expect(subjectIds.has(topic.subject), `${where} has an unknown subject`).toBe(true);
+      expect(topic.title?.length, where).toBeGreaterThan(3);
+      expect(topic.subtitle?.length, where).toBeGreaterThan(3);
+      expect(topic.objectives.length, where).toBeGreaterThanOrEqual(3);
+      expect(topic.keyTerms.length, where).toBeGreaterThanOrEqual(3);
+      expect(topic.keyFacts.length, where).toBeGreaterThanOrEqual(3);
+      expect(topic.summary.length, where).toBeGreaterThanOrEqual(3);
+      expect(topic.sections.length, where).toBeGreaterThanOrEqual(4);
+      for (const prerequisite of topic.prerequisites ?? []) {
+        expect(topicIds.has(prerequisite), `${where} has a missing prerequisite ${prerequisite}`).toBe(true);
+      }
+      const objectiveIds = new Set(topic.objectives.map((o) => o.id));
+      for (const question of [...topic.skillsCheck, ...topic.exam]) {
+        for (const objective of question.objectives ?? []) {
+          expect(objectiveIds.has(objective), `${where}/${question.id} references missing objective ${objective}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  test('every question is answerable and has a marking scheme', () => {
+    for (const topic of TOPICS) {
+      expect(topic.skillsCheck.length, topic.id).toBeGreaterThanOrEqual(5);
+      expect(topic.exam.length, topic.id).toBeGreaterThanOrEqual(2);
+      const sectionIds = new Set(topic.sections.map((s) => s.id));
+
+      for (const q of [...topic.skillsCheck, ...topic.exam]) {
+        const where = `${topic.id}/${q.id}`;
+        expect(questionIds.has(q.id), `duplicate question id ${q.id}`).toBe(false);
+        questionIds.add(q.id);
+        expect(q.prompt?.length, where).toBeGreaterThan(8);
+        if (q.section) expect(sectionIds.has(q.section), `${where} has unknown section`).toBe(true);
+
+        if (q.type === 'mcq') {
+          expect(q.options.length, where).toBeGreaterThanOrEqual(3);
+          expect(q.answer, where).toBeGreaterThanOrEqual(0);
+          expect(q.answer, where).toBeLessThan(q.options.length);
+        } else if (q.type === 'numeric') {
+          expect(typeof q.answer, where).toBe('number');
+          expect(Number.isFinite(q.answer), where).toBe(true);
+        } else if (q.type === 'gap') {
+          expect(Array.isArray(q.accepts) && q.accepts.length, where).toBeGreaterThan(0);
+        } else if (q.type === 'algebra') {
+          expect(typeof q.answer, where).toBe('string');
+          const marked = markQuestion(q, q.answer);
+          expect(marked.correct, `${where} model answer does not mark itself correct`).toBe(true);
+        } else {
+          expect(q.points?.length, where).toBeGreaterThan(0);
+          for (const point of pointsOf(q)) {
+            expect(point.text?.length, where).toBeGreaterThan(2);
+            const hasMatcher = (point.accept?.length ?? 0) > 0 || point.pattern || point.groups?.length;
+            expect(Boolean(hasMatcher), `${where} point ${point.id} has no matcher`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  test('every skills check marks its own model answer well', () => {
+    for (const topic of TOPICS) {
+      for (const q of [...topic.skillsCheck, ...topic.exam]) {
+        if (!q.model || q.needsHumanReview) continue;
+        if (!['short', 'extended'].includes(q.type ?? 'short')) continue;
+        const result = markQuestion(q, q.model);
+        expect(result.awarded, `${topic.id}/${q.id} model answer scored ${result.awarded}/${result.max}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  test('every flashcard is unique and attached to a real topic', () => {
+    for (const topic of TOPICS) {
+      expect(topic.flashcards.length, topic.id).toBeGreaterThanOrEqual(4);
+      for (const card of topic.flashcards) {
+        expect(flashcardIds.has(card.id), `duplicate flashcard ${card.id}`).toBe(false);
+        flashcardIds.add(card.id);
+        expect(card.front?.length).toBeGreaterThan(2);
+        expect(card.back?.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  test('lesson blocks are renderable and inline checks are valid', () => {
+    const allowed = new Set(['text', 'terms', 'formula', 'list', 'callout', 'poem', 'steps', 'diagram', 'check', 'try', 'sort']);
+    for (const topic of TOPICS) {
+      for (const section of topic.sections) {
+        expect(section.id).toMatch(/^s\d+$/);
+        expect(section.title?.length).toBeGreaterThan(2);
+        expect(section.blocks.length).toBeGreaterThan(0);
+        for (const block of section.blocks) {
+          expect(allowed.has(block.type), `${topic.id}/${section.id} unknown block ${block.type}`).toBe(true);
+          if (block.type === 'check') {
+            const q = block.question;
+            expect(q.id?.length).toBeGreaterThan(3);
+            expect(questionIds.has(q.id), `duplicate inline question ${q.id}`).toBe(false);
+            questionIds.add(q.id);
+            if (q.type === 'mcq') {
+              expect(q.answer).toBeGreaterThanOrEqual(0);
+              expect(q.answer).toBeLessThan(q.options.length);
+            }
+            if (q.type === 'algebra') {
+              expect(markQuestion(q, q.answer).correct).toBe(true);
+            }
+          }
+          if (block.type === 'diagram' && block.hotspots) {
+            for (const spot of block.hotspots) {
+              expect(spot.answer).toBeGreaterThanOrEqual(0);
+              expect(spot.answer).toBeLessThan(spot.options.length);
+            }
+          }
+          if (block.type === 'steps') {
+            expect(block.steps.length).toBeGreaterThan(1);
+            expect(block.answer?.length).toBeGreaterThan(0);
+            if (block.practice?.mode === 'algebra') expect(typeof block.practice.answer).toBe('string');
+            if (block.practice && block.practice.mode !== 'algebra') expect(typeof block.practice.answer).toBe('number');
+          }
+        }
+      }
+    }
+  });
+
+  test('mastery starts empty for every topic', () => {
+    for (const topic of TOPICS) {
+      const m = computeMastery(topic, {}, new Date('2026-01-01T00:00:00Z'));
+      expect(m.status).toBe('not-started');
+      expect(m.score).toBe(0);
+    }
+  });
+});

@@ -1,0 +1,585 @@
+/** Physics topics: forces and motion, and electric circuits. */
+
+export const physicsTopics = [
+  {
+    id: 'phys-forces-motion',
+    subject: 'physics',
+    title: 'Forces and motion',
+    subtitle: 'Vectors, Newton’s laws, weight and acceleration',
+    year: 10,
+    tier: 'Combined and Triple',
+    minutes: 37,
+    difficulty: 3,
+    objectives: [
+      { id: 'o1', text: 'Distinguish scalar and vector quantities and draw free-body diagrams' },
+      { id: 'o2', text: 'Calculate resultant forces and use Newton’s first law' },
+      { id: 'o3', text: 'Apply F = ma to solve motion problems' },
+      { id: 'o4', text: 'Distinguish mass and weight and use W = mg' },
+      { id: 'o5', text: 'Use the acceleration equation and interpret motion graphs' },
+    ],
+    prerequisites: [],
+    keyTerms: [
+      { term: 'Scalar', meaning: 'A quantity with size only, such as distance or speed.' },
+      { term: 'Vector', meaning: 'A quantity with size and direction, such as force or velocity.' },
+      { term: 'Resultant force', meaning: 'The single force that has the same effect as all the forces combined.' },
+      { term: 'Weight', meaning: 'The force of gravity on an object, measured in newtons.' },
+      { term: 'Acceleration', meaning: 'The rate of change of velocity, measured in m/s².' },
+    ],
+    keyFacts: [
+      'Resultant force = mass × acceleration (F = ma).',
+      'Weight = mass × gravitational field strength (W = mg).',
+      'On Earth, g is about 9.8 N/kg.',
+      'Acceleration = change in velocity ÷ time taken.',
+    ],
+    misconceptions: [
+      'Saying a moving object must have a force pushing it. With zero resultant force it keeps moving at constant velocity.',
+      'Confusing mass and weight. Mass is in kg and does not change; weight is in N and depends on gravity.',
+      'Thinking a larger mass always falls faster. In a vacuum, all objects accelerate at the same rate.',
+    ],
+    summary: [
+      'Forces are vectors: direction matters. Add forces along the same line.',
+      'Zero resultant force means constant velocity, which includes staying still.',
+      'F = ma links resultant force, mass and acceleration.',
+      'A velocity-time graph’s gradient is acceleration and its area is distance.',
+    ],
+    sections: [
+      {
+        id: 's1',
+        title: 'Forces as vectors',
+        minutes: 8,
+        blocks: [
+          {
+            type: 'text',
+            html: '<p>A <strong>scalar</strong> has size only: distance, speed, mass, energy. A <strong>vector</strong> has size and direction: displacement, velocity, acceleration, force.</p>',
+          },
+          {
+            type: 'text',
+            html: '<p>Forces can be contact forces, such as friction and air resistance, or non-contact forces, such as gravity and magnetism. A <strong>free-body diagram</strong> shows only the forces acting on one object, drawn as arrows from its centre. The arrow length shows the size and the arrow head shows the direction.</p>',
+          },
+          {
+            type: 'diagram', id: 'forces', caption: 'A free-body diagram for a falling skydiver. Weight acts down; air resistance acts up.',
+          },
+          {
+            type: 'text',
+            html: '<p>Forces along the same line can be combined. Add forces in the same direction and subtract forces in opposite directions. The single force that has the same effect is the <strong>resultant force</strong>.</p>',
+          },
+          {
+            type: 'check',
+            question: {
+              id: 'phys-forces-c1', type: 'mcq', marks: 1,
+              prompt: 'Which quantity is a vector?',
+              options: ['Speed', 'Mass', 'Velocity', 'Energy'],
+              answer: 2,
+              explain: 'Velocity has size and direction. Speed, mass and energy are scalars.',
+              hint: 'Which one needs a direction to make sense?',
+            },
+          },
+        ],
+      },
+      {
+        id: 's2',
+        title: 'Resultant force and Newton’s first law',
+        minutes: 8,
+        blocks: [
+          {
+            type: 'text',
+            html: '<p>A resultant force changes an object’s motion. If the resultant force is zero, the object stays still or keeps moving at a constant velocity. This is Newton’s first law. It is why a car can cruise at a steady speed with the driving force balanced by friction and air resistance.</p>',
+          },
+          {
+            type: 'steps',
+            title: 'Worked example',
+            problem: 'A box is pushed with 30 N to the right. Friction acts with 12 N to the left. What is the resultant force?',
+            steps: [
+              { do: 'Choose a positive direction.', why: 'Take right as positive.' },
+              { do: 'Write the forces with signs.', why: '+30 N and −12 N.' },
+              { do: 'Add them.', why: '30 − 12 = 18 N to the right.' },
+            ],
+            answer: '18 N to the right',
+            practice: { prompt: 'A trolley has 25 N forward and 9 N of friction backwards. What is the resultant force in N?', answer: 16, tolerance: 0.01, mode: 'numeric', solution: '25 − 9 = 16 N forwards.' },
+          },
+          {
+            type: 'callout', tone: 'misconception', title: 'Motion needs no force',
+            html: '<p>An object moving at constant velocity has zero resultant force. A force is needed to <em>change</em> motion, not to keep motion going.</p>',
+          },
+          {
+            type: 'check',
+            question: {
+              id: 'phys-forces-c2', type: 'mcq', marks: 1,
+              prompt: 'A cyclist travels at a steady 6 m/s. What is the resultant force on the cyclist?',
+              options: ['Zero', 'Forward, equal to the pedalling force', 'Backward, equal to friction', 'Equal to the weight'],
+              answer: 0,
+              explain: 'Constant velocity means the forces balance, so the resultant force is zero.',
+              hint: 'Read “steady” carefully.',
+            },
+          },
+        ],
+      },
+      {
+        id: 's3',
+        title: 'F = ma',
+        minutes: 9,
+        blocks: [
+          {
+            type: 'text',
+            html: '<p>Newton’s second law links resultant force, mass and acceleration. A larger force gives a larger acceleration. A larger mass gives a smaller acceleration for the same force.</p>',
+          },
+          { type: 'formula', label: 'Newton’s second law', body: 'F = m × a', note: 'F in newtons, m in kilograms, a in metres per second squared.' },
+          {
+            type: 'steps',
+            title: 'Worked example',
+            problem: 'A resultant force of 20 N acts on a 4 kg trolley. Calculate its acceleration.',
+            steps: [
+              { do: 'Rearrange the formula.', why: 'a = F ÷ m.' },
+              { do: 'Substitute the values.', why: 'a = 20 ÷ 4.' },
+              { do: 'Give the unit.', why: 'a = 5 m/s².' },
+            ],
+            answer: '5 m/s²',
+            practice: { prompt: 'A 1200 kg car has a resultant force of 3600 N. What is its acceleration in m/s²?', answer: 3, tolerance: 0.01, mode: 'numeric', solution: 'a = 3600 ÷ 1200 = 3 m/s².' },
+          },
+          {
+            type: 'text',
+            html: '<p>Always use the <strong>resultant</strong> force in F = ma, not one individual force. If friction is present, subtract it first.</p>',
+          },
+          {
+            type: 'check',
+            question: {
+              id: 'phys-forces-c3', type: 'numeric', marks: 1,
+              prompt: 'A 2 kg object has a resultant force of 10 N. What is its acceleration in m/s²?',
+              answer: 5, tolerance: 0.01, unit: 'm/s²',
+              explain: 'a = F ÷ m = 10 ÷ 2 = 5 m/s².',
+              hint: 'Rearrange F = ma.',
+            },
+          },
+        ],
+      },
+      {
+        id: 's4',
+        title: 'Mass, weight and acceleration',
+        minutes: 9,
+        blocks: [
+          {
+            type: 'text',
+            html: '<p><strong>Mass</strong> is the amount of matter, measured in kilograms. It does not change with location. <strong>Weight</strong> is the gravitational force on that mass, measured in newtons. On the Moon, gravity is weaker, so weight is smaller but mass is unchanged.</p>',
+          },
+          { type: 'formula', label: 'Weight', body: 'W = m × g', note: 'g is the gravitational field strength. On Earth g ≈ 9.8 N/kg.' },
+          {
+            type: 'steps',
+            title: 'Worked example',
+            problem: 'A student has a mass of 65 kg. Calculate their weight on Earth.',
+            steps: [
+              { do: 'Choose the formula.', why: 'W = mg.' },
+              { do: 'Substitute mass and g.', why: 'W = 65 × 9.8.' },
+              { do: 'Calculate and give the unit.', why: 'W = 637 N.' },
+            ],
+            answer: '637 N',
+          },
+          { type: 'formula', label: 'Acceleration', body: 'a = (v − u) ÷ t', note: 'u is initial velocity, v is final velocity and t is time.' },
+          {
+            type: 'text',
+            html: '<p>On a distance-time graph, the gradient is speed. On a velocity-time graph, the gradient is acceleration and the area under the line is distance travelled.</p>',
+          },
+          {
+            type: 'check',
+            question: {
+              id: 'phys-forces-c4', type: 'short', marks: 2,
+              prompt: 'Explain why a person’s weight is smaller on the Moon but their mass is the same.',
+              points: [
+                { id: 'p1', text: 'Weight is the force of gravity', marks: 1, accept: ['weight is the force of gravity', 'weight is a gravitational force', 'weight depends on gravity', 'weight is caused by gravity'] },
+                { id: 'p2', text: 'The Moon has weaker gravity, but mass is the amount of matter and does not change', marks: 1, accept: ['weaker gravity on the moon', 'gravitational field strength is lower', 'mass is the amount of matter', 'mass does not change', 'mass is constant'] },
+              ],
+              model: 'Weight is the force of gravity on an object. The Moon’s gravitational field is weaker, so the weight is smaller. Mass is the amount of matter and is the same everywhere.',
+              explain: 'Link weight to gravity and mass to amount of matter.',
+              hint: 'One is a force; the other is a quantity of matter.',
+            },
+          },
+        ],
+      },
+    ],
+    flashcards: [
+      { id: 'phys-forces-motion-f1', front: 'State Newton’s second law.', back: 'Resultant force = mass × acceleration (F = ma)', tag: 'Formulae' },
+      { id: 'phys-forces-motion-f2', front: 'What does a zero resultant force mean?', back: 'The object stays still or moves at constant velocity', tag: 'Newton’s laws' },
+      { id: 'phys-forces-motion-f3', front: 'Weight equation', back: 'W = m × g', tag: 'Formulae' },
+      { id: 'phys-forces-motion-f4', front: 'Difference between mass and weight', back: 'Mass is the amount of matter (kg); weight is the force of gravity (N)', tag: 'Definitions' },
+      { id: 'phys-forces-motion-f5', front: 'Acceleration equation', back: 'a = (v − u) ÷ t', tag: 'Formulae' },
+      { id: 'phys-forces-motion-f6', front: 'What does the gradient of a velocity-time graph show?', back: 'Acceleration', tag: 'Graphs' },
+    ],
+    skillsCheck: [
+      {
+        id: 'phys-forces-sk1', type: 'mcq', marks: 1, section: 's1',
+        prompt: 'Which quantity is a scalar?',
+        options: ['Force', 'Velocity', 'Speed', 'Acceleration'],
+        answer: 2,
+        explain: 'Speed has size only. The other three are vectors.',
+        objectives: ['o1'],
+      },
+      {
+        id: 'phys-forces-sk2', type: 'numeric', marks: 1, section: 's2',
+        prompt: 'A box is pushed 40 N to the right while 15 N of friction acts to the left. What is the resultant force in N?',
+        answer: 25, tolerance: 0.01, unit: 'N',
+        explain: '40 − 15 = 25 N to the right.',
+        objectives: ['o2'],
+      },
+      {
+        id: 'phys-forces-sk3', type: 'numeric', marks: 2, section: 's3',
+        prompt: 'A 4 kg trolley experiences a resultant force of 20 N. Calculate its acceleration in m/s².',
+        answer: 5, tolerance: 0.01, unit: 'm/s²',
+        explain: 'a = F ÷ m = 20 ÷ 4 = 5 m/s².',
+        objectives: ['o3'],
+      },
+      {
+        id: 'phys-forces-sk4', type: 'short', marks: 2, section: 's4',
+        prompt: 'Explain the difference between mass and weight.',
+        points: [
+          { id: 'p1', text: 'Mass is the amount of matter and is measured in kilograms', marks: 1, accept: ['mass is amount of matter', 'mass measured in kg', 'mass in kilograms', 'mass does not change'] },
+          { id: 'p2', text: 'Weight is the force of gravity and is measured in newtons', marks: 1, accept: ['weight is the force of gravity', 'weight measured in newtons', 'weight in n', 'weight depends on gravity'] },
+        ],
+        model: 'Mass is the amount of matter in an object, measured in kilograms, and does not change. Weight is the force of gravity on the object, measured in newtons, and depends on gravitational field strength.',
+        explain: 'Two marks: one for mass, one for weight. Include the units.',
+        objectives: ['o4'],
+      },
+      {
+        id: 'phys-forces-sk5', type: 'numeric', marks: 1, section: 's4',
+        prompt: 'A student has a mass of 50 kg. Calculate their weight on Earth, where g = 9.8 N/kg. Give the answer in N.',
+        answer: 490, tolerance: 0.5, unit: 'N',
+        explain: 'W = mg = 50 × 9.8 = 490 N.',
+        objectives: ['o4'],
+      },
+      {
+        id: 'phys-forces-sk6', type: 'numeric', marks: 1, section: 's4',
+        prompt: 'A cyclist accelerates from 2 m/s to 10 m/s in 4 seconds. What is the acceleration in m/s²?',
+        answer: 2, tolerance: 0.01, unit: 'm/s²',
+        explain: 'a = (10 − 2) ÷ 4 = 2 m/s².',
+        objectives: ['o5'],
+      },
+    ],
+    exam: [
+      {
+        id: 'phys-forces-ex1', command: 'Calculate', marks: 3, section: 's3', objectives: ['o3'],
+        prompt: 'A 1500 kg car has a driving force of 3000 N. Friction and air resistance total 500 N. Calculate the acceleration of the car.',
+        type: 'short',
+        points: [
+          { id: 'p1', text: 'Resultant force = 2500 N', marks: 1, accept: ['2500', '2500 n', '3000 - 500'] },
+          { id: 'p2', text: 'Uses a = F ÷ m', marks: 1, accept: ['a = f/m', '2500/1500', 'f divided by m', 'resultant force divided by mass'] },
+          { id: 'p3', text: 'Acceleration = 1.67 m/s²', marks: 1, accept: ['1.67', '1.7', '1.67 m/s2', '1.67 m/s^2', '5/3'] },
+        ],
+        model: 'Resultant force = 3000 − 500 = 2500 N. a = F ÷ m = 2500 ÷ 1500 = 1.67 m/s².',
+        guide: 'Find the resultant force first. Then divide by the mass.',
+        explain: 'The three marks are for the resultant force, the rearranged equation and the answer with a unit.',
+      },
+      {
+        id: 'phys-forces-ex2', command: 'Explain', marks: 3, section: 's2', objectives: ['o2'],
+        prompt: 'A skydiver jumps from a plane. Explain why the skydiver eventually falls at a constant velocity.',
+        type: 'short',
+        points: [
+          { id: 'p1', text: 'Initially weight is greater than air resistance, so the skydiver accelerates', marks: 1, accept: ['weight is greater', 'accelerates downwards', 'air resistance is small at first', 'weight is larger than drag'] },
+          { id: 'p2', text: 'As speed increases, air resistance increases', marks: 1, accept: ['air resistance increases', 'drag increases', 'air resistance gets larger with speed'] },
+          { id: 'p3', text: 'Eventually the forces balance, so the resultant force is zero and velocity is constant', marks: 1, accept: ['forces balance', 'resultant force is zero', 'terminal velocity', 'constant velocity when forces are equal'] },
+        ],
+        model: 'At first the weight is greater than air resistance, so the skydiver accelerates. As speed increases, air resistance increases. Eventually the two forces are equal, the resultant force is zero and the skydiver falls at a constant terminal velocity.',
+        guide: 'Track the two forces as speed changes. Finish with the zero resultant force.',
+        explain: 'This is Newton’s first law in action. Equal forces mean constant velocity, not zero velocity.',
+      },
+      {
+        id: 'phys-forces-ex3', command: 'Explain', marks: 2, section: 's4', objectives: ['o5'],
+        prompt: 'A velocity-time graph shows a horizontal line at 12 m/s for 5 seconds. Explain what this tells you about the acceleration and the distance travelled.',
+        type: 'short',
+        points: [
+          { id: 'p1', text: 'The gradient is zero, so acceleration is zero and velocity is constant', marks: 1, accept: ['acceleration is zero', 'zero acceleration', 'constant velocity', 'gradient is zero'] },
+          { id: 'p2', text: 'The area under the line is 60 m', marks: 1, accept: ['60 m', '60', '12 x 5', 'area gives 60'] },
+        ],
+        model: 'The line is horizontal, so the gradient is zero and acceleration is zero. The velocity is constant at 12 m/s. The area under the line is 12 × 5 = 60 m, so the distance travelled is 60 m.',
+        guide: 'Gradient gives acceleration; area gives distance. State both.',
+        explain: 'A horizontal velocity-time line means constant velocity, not rest.',
+      },
+    ],
+  },
+
+  {
+    id: 'phys-circuits',
+    subject: 'physics',
+    title: 'Electric circuits',
+    subtitle: 'Current, voltage, resistance, power and series circuits',
+    year: 11,
+    tier: 'Combined and Triple',
+    minutes: 35,
+    difficulty: 3,
+    objectives: [
+      { id: 'o1', text: 'Relate charge, current and time using Q = It' },
+      { id: 'o2', text: 'Describe current and voltage in series and parallel circuits' },
+      { id: 'o3', text: 'Use V = IR and interpret current-voltage graphs' },
+      { id: 'o4', text: 'Calculate electrical power and energy' },
+    ],
+    prerequisites: [],
+    keyTerms: [
+      { term: 'Current', meaning: 'The rate of flow of electric charge, measured in amperes.' },
+      { term: 'Potential difference', meaning: 'The energy transferred per unit charge, measured in volts.' },
+      { term: 'Resistance', meaning: 'How strongly a component opposes the flow of current, measured in ohms.' },
+      { term: 'Series circuit', meaning: 'A circuit with one path, so the current is the same everywhere.' },
+      { term: 'Parallel circuit', meaning: 'A circuit with more than one path, so current splits between branches.' },
+    ],
+    keyFacts: [
+      'Q = It, so charge = current × time.',
+      'In series, current is the same everywhere and voltages add.',
+      'In parallel, voltage is the same across each branch and currents add.',
+      'V = IR, and P = VI.',
+    ],
+    misconceptions: [
+      'Saying current is used up as it goes around a series circuit. The current is the same in every part of the loop.',
+      'Thinking the battery supplies the same current to every parallel branch. The current splits, and the total is the sum of the branch currents.',
+      'Confusing voltage and current. Voltage is energy per charge; current is charge per second.',
+    ],
+    summary: [
+      'Charge is conserved. Current is charge flowing per second.',
+      'Series: one path, same current, voltages add.',
+      'Parallel: same voltage across branches, currents add.',
+      'Resistance is voltage ÷ current. Power is voltage × current.',
+    ],
+    sections: [
+      {
+        id: 's1',
+        title: 'Charge and current',
+        minutes: 8,
+        blocks: [
+          {
+            type: 'text',
+            html: '<p>Electric current is the rate at which charge flows. One ampere is one coulomb of charge passing a point each second.</p>',
+          },
+          { type: 'formula', label: 'Charge', body: 'Q = I × t', note: 'Q in coulombs (C), I in amperes (A), t in seconds (s).' },
+          {
+            type: 'steps',
+            title: 'Worked example',
+            problem: 'A current of 2 A flows for 30 seconds. Calculate the charge transferred.',
+            steps: [
+              { do: 'Choose the formula.', why: 'Q = It.' },
+              { do: 'Substitute the values.', why: 'Q = 2 × 30.' },
+              { do: 'Give the unit.', why: 'Q = 60 C.' },
+            ],
+            answer: '60 C',
+            practice: { prompt: 'A current of 0.5 A flows for 2 minutes. Calculate the charge in C.', answer: 60, tolerance: 0.01, mode: 'numeric', solution: '2 minutes = 120 s, so Q = 0.5 × 120 = 60 C.' },
+          },
+          {
+            type: 'text',
+            html: '<p>An ammeter measures current and is connected in series with the component. A voltmeter measures potential difference and is connected in parallel across the component.</p>',
+          },
+          {
+            type: 'check',
+            question: {
+              id: 'phys-circuits-c1', type: 'numeric', marks: 1,
+              prompt: 'A current of 3 A flows for 10 seconds. How much charge passes, in coulombs?',
+              answer: 30, tolerance: 0.01, unit: 'C',
+              explain: 'Q = It = 3 × 10 = 30 C.',
+              hint: 'Multiply current by time in seconds.',
+            },
+          },
+        ],
+      },
+      {
+        id: 's2',
+        title: 'Series and parallel',
+        minutes: 9,
+        blocks: [
+          {
+            type: 'text',
+            html: '<p>In a <strong>series</strong> circuit there is only one path. The current is the same at every point. The supply voltage is shared between the components, so the voltages add to the supply voltage.</p>',
+          },
+          {
+            type: 'text',
+            html: '<p>In a <strong>parallel</strong> circuit the current has more than one path. The voltage across each parallel branch equals the supply voltage. The total current is the sum of the branch currents.</p>',
+          },
+          {
+            type: 'list', items: [
+              'Series: one path. Same current. Voltages add. Total resistance adds.',
+              'Parallel: multiple paths. Same voltage across branches. Currents add. Total resistance is lower than the smallest branch.',
+              'House circuits use parallel connections so each appliance gets the full mains voltage and can switch independently.',
+            ],
+          },
+          {
+            type: 'check',
+            question: {
+              id: 'phys-circuits-c2', type: 'mcq', marks: 1,
+              prompt: 'Two bulbs are in series. The current through the first bulb is 0.3 A. What is the current through the second bulb?',
+              options: ['0.15 A', '0.3 A', '0.6 A', 'It depends on the bulb resistance'],
+              answer: 1,
+              explain: 'In series there is one path, so the current is the same through every component.',
+              hint: 'Current is not used up.',
+            },
+          },
+        ],
+      },
+      {
+        id: 's3',
+        title: 'Resistance and V = IR',
+        minutes: 9,
+        blocks: [
+          {
+            type: 'text',
+            html: '<p>Resistance measures how hard it is for current to flow. A larger resistance means a smaller current for the same voltage.</p>',
+          },
+          { type: 'formula', label: 'Ohm’s law', body: 'V = I × R', note: 'V in volts, I in amperes, R in ohms.' },
+          {
+            type: 'steps',
+            title: 'Worked example',
+            problem: 'A resistor has a resistance of 6 Ω and a voltage of 12 V across it. Calculate the current.',
+            steps: [
+              { do: 'Rearrange the formula.', why: 'I = V ÷ R.' },
+              { do: 'Substitute the values.', why: 'I = 12 ÷ 6.' },
+              { do: 'Give the unit.', why: 'I = 2 A.' },
+            ],
+            answer: '2 A',
+          },
+          {
+            type: 'text',
+            html: '<p>For an ohmic conductor at constant temperature, the current-voltage graph is a straight line through the origin, so resistance is constant. For a filament lamp, the graph curves because the filament gets hotter and its resistance increases. For a diode, current flows easily in one direction only.</p>',
+          },
+          {
+            type: 'check',
+            question: {
+              id: 'phys-circuits-c3', type: 'numeric', marks: 1,
+              prompt: 'A voltage of 9 V is across a 3 Ω resistor. What is the current in A?',
+              answer: 3, tolerance: 0.01, unit: 'A',
+              explain: 'I = V ÷ R = 9 ÷ 3 = 3 A.',
+              hint: 'Divide voltage by resistance.',
+            },
+          },
+        ],
+      },
+      {
+        id: 's4',
+        title: 'Power and energy',
+        minutes: 8,
+        blocks: [
+          { type: 'formula', label: 'Electrical power', body: 'P = V × I', note: 'Power is energy transferred per second, measured in watts.' },
+          { type: 'formula', label: 'Energy transferred', body: 'E = P × t', note: 'Energy in joules if power is in watts and time is in seconds.' },
+          {
+            type: 'steps',
+            title: 'Worked example',
+            problem: 'A 12 V motor draws a current of 2 A. Calculate its power and the energy it transfers in 5 minutes.',
+            steps: [
+              { do: 'Calculate power.', why: 'P = 12 × 2 = 24 W.' },
+              { do: 'Convert the time to seconds.', why: '5 minutes = 300 s.' },
+              { do: 'Calculate energy.', why: 'E = 24 × 300 = 7200 J.' },
+            ],
+            answer: '24 W and 7200 J',
+          },
+          {
+            type: 'callout', tone: 'exam', title: 'Units first',
+            html: '<p>E = Pt needs time in seconds for joules. If time is in hours and power in kilowatts, the energy is in kilowatt-hours. Read the unit the question asks for.</p>',
+          },
+          {
+            type: 'check',
+            question: {
+              id: 'phys-circuits-c4', type: 'numeric', marks: 1,
+              prompt: 'A lamp uses 12 V and a current of 0.5 A. What is its power in W?',
+              answer: 6, tolerance: 0.01, unit: 'W',
+              explain: 'P = VI = 12 × 0.5 = 6 W.',
+              hint: 'Multiply voltage by current.',
+            },
+          },
+        ],
+      },
+    ],
+    flashcards: [
+      { id: 'phys-circuits-f1', front: 'Charge equation', back: 'Q = I × t', tag: 'Formulae' },
+      { id: 'phys-circuits-f2', front: 'Ohm’s law', back: 'V = I × R', tag: 'Formulae' },
+      { id: 'phys-circuits-f3', front: 'Electrical power equation', back: 'P = V × I', tag: 'Formulae' },
+      { id: 'phys-circuits-f4', front: 'Current in a series circuit', back: 'The same at every point', tag: 'Circuits' },
+      { id: 'phys-circuits-f5', front: 'Voltage across parallel branches', back: 'The same as the supply voltage', tag: 'Circuits' },
+      { id: 'phys-circuits-f6', front: 'Why does a filament lamp’s I–V graph curve?', back: 'The filament gets hotter, so its resistance increases', tag: 'Resistance' },
+    ],
+    skillsCheck: [
+      {
+        id: 'phys-circuits-sk1', type: 'numeric', marks: 1, section: 's1',
+        prompt: 'A current of 2 A flows for 30 seconds. Calculate the charge transferred, in coulombs.',
+        answer: 60, tolerance: 0.01, unit: 'C',
+        explain: 'Q = It = 2 × 30 = 60 C.',
+        objectives: ['o1'],
+      },
+      {
+        id: 'phys-circuits-sk2', type: 'mcq', marks: 1, section: 's2',
+        prompt: 'Two resistors are connected in series with a battery. Which statement is correct?',
+        options: ['The current is different through each resistor', 'The current is the same through both resistors', 'The voltage is the same across both resistors', 'The resistance is always equal'],
+        answer: 1,
+        explain: 'A series circuit has one path, so the current is the same everywhere.',
+        objectives: ['o2'],
+      },
+      {
+        id: 'phys-circuits-sk3', type: 'numeric', marks: 1, section: 's3',
+        prompt: 'A 6 V supply is connected across a 3 Ω resistor. Calculate the current in A.',
+        answer: 2, tolerance: 0.01, unit: 'A',
+        explain: 'I = V ÷ R = 6 ÷ 3 = 2 A.',
+        objectives: ['o3'],
+      },
+      {
+        id: 'phys-circuits-sk4', type: 'short', marks: 2, section: 's3',
+        prompt: 'Explain what resistance means in a circuit.',
+        points: [
+          { id: 'p1', text: 'It opposes the flow of current', marks: 1, accept: ['opposes current', 'resists the flow of current', 'slows the current', 'makes it harder for current to flow'] },
+          { id: 'p2', text: 'It is measured in ohms and depends on the component', marks: 1, accept: ['measured in ohms', 'unit is ohms', 'depends on the material', 'depends on the component', 'higher resistance means lower current'] },
+        ],
+        model: 'Resistance is how strongly a component opposes the flow of current. It is measured in ohms, and a higher resistance gives a smaller current for the same voltage.',
+        explain: 'Resistance is not the same as voltage. It describes the component.',
+        objectives: ['o3'],
+      },
+      {
+        id: 'phys-circuits-sk5', type: 'numeric', marks: 1, section: 's4',
+        prompt: 'A device uses 12 V and draws 2 A. Calculate its power in W.',
+        answer: 24, tolerance: 0.01, unit: 'W',
+        explain: 'P = VI = 12 × 2 = 24 W.',
+        objectives: ['o4'],
+      },
+      {
+        id: 'phys-circuits-sk6', type: 'short', marks: 2, section: 's2',
+        prompt: 'Explain one advantage of connecting appliances in parallel at home.',
+        points: [
+          { id: 'p1', text: 'Each appliance gets the full supply voltage', marks: 1, accept: ['full voltage', 'same voltage as the supply', 'each gets 230v', 'full mains voltage'] },
+          { id: 'p2', text: 'They can be switched on or off independently', marks: 1, accept: ['switch independently', 'turn off one without the others', 'operate separately', 'independent branches'] },
+        ],
+        model: 'In parallel, each appliance receives the full supply voltage and has its own branch, so it can be switched on or off without affecting the others.',
+        explain: 'Parallel gives independent paths and full voltage to each branch.',
+        objectives: ['o2'],
+      },
+    ],
+    exam: [
+      {
+        id: 'phys-circuits-ex1', command: 'Calculate', marks: 3, section: 's3', objectives: ['o2', 'o3'],
+        prompt: 'A 12 V battery is connected to two resistors in series: 4 Ω and 8 Ω. Calculate the current in the circuit and the voltage across the 8 Ω resistor.',
+        type: 'short',
+        points: [
+          { id: 'p1', text: 'Total resistance = 12 Ω', marks: 1, accept: ['12 ohms', '12 ohm', '4 + 8 = 12'] },
+          { id: 'p2', text: 'Current = 1 A', marks: 1, accept: ['1 a', '1 amp', 'i = 1', '1 ampere'] },
+          { id: 'p3', text: 'Voltage across 8 Ω = 8 V', marks: 1, accept: ['8 v', '8 volts', 'v = 8'] },
+        ],
+        model: 'In series the resistances add: 4 + 8 = 12 Ω. Current I = V ÷ R = 12 ÷ 12 = 1 A. The voltage across the 8 Ω resistor is V = IR = 1 × 8 = 8 V.',
+        guide: 'Add resistances in series, find the current, then use that current for the voltage.',
+        explain: 'The current is the same through both resistors, so it can be reused in the final step.',
+      },
+      {
+        id: 'phys-circuits-ex2', command: 'Explain', marks: 3, section: 's3', objectives: ['o3'],
+        prompt: 'The current-voltage graph of a filament lamp curves upwards. Explain why the resistance increases as the voltage increases.',
+        type: 'short',
+        points: [
+          { id: 'p1', text: 'A larger voltage means a larger current and more energy transferred', marks: 1, accept: ['more current', 'more energy', 'more power', 'current increases'] },
+          { id: 'p2', text: 'The filament gets hotter', marks: 1, accept: ['filament gets hotter', 'temperature increases', 'lamp heats up', 'higher temperature'] },
+          { id: 'p3', text: 'The ions vibrate more, so resistance increases', marks: 1, accept: ['ions vibrate more', 'lattice vibrates', 'more collisions', 'resistance increases because of temperature', 'electrons collide more'] },
+        ],
+        model: 'A higher voltage gives a larger current, so more energy is transferred and the filament becomes hotter. The ions in the metal vibrate more strongly, so electrons collide with them more often and the resistance increases. This is why the graph curves.',
+        guide: 'Link voltage to current, current to temperature, and temperature to resistance.',
+        explain: 'An ohmic conductor stays cool enough that its resistance is almost constant. A filament does not.',
+      },
+      {
+        id: 'phys-circuits-ex3', command: 'Compare', marks: 4, section: 's2', objectives: ['o2'],
+        prompt: 'Compare series and parallel circuits.',
+        type: 'short',
+        points: [
+          { id: 'p1', text: 'Series has one path; parallel has more than one', marks: 1, accept: ['one path', 'multiple paths', 'parallel has branches', 'series has one loop'] },
+          { id: 'p2', text: 'Series current is the same everywhere; parallel current splits', marks: 1, accept: ['same current in series', 'current splits in parallel', 'currents add in parallel', 'current is shared'] },
+          { id: 'p3', text: 'Series voltages add to the supply; parallel branches have the full voltage', marks: 1, accept: ['voltages add in series', 'same voltage in parallel', 'full supply voltage across branches', 'voltage is shared in series'] },
+          { id: 'p4', text: 'Series total resistance adds; parallel total resistance is smaller', marks: 1, accept: ['resistance adds in series', 'parallel resistance is less', 'lower resistance in parallel', 'total resistance decreases in parallel'] },
+        ],
+        model: 'A series circuit has one path, so the current is the same everywhere and the voltages add to the supply voltage. A parallel circuit has branches: the voltage across each branch equals the supply voltage and the currents add. Total resistance adds in series but is lower than any branch in parallel.',
+        guide: 'Compare both circuits for current, voltage and resistance.',
+        explain: 'Four marks: path, current, voltage and resistance.',
+      },
+    ],
+  },
+];

@@ -1,0 +1,12 @@
+{
+  "name": "revix",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "REVIX — a GCSE learning and revision platform. Learn it. Understand it. Master it.",
+  "scripts": {
+    "dev": "bun tools/serve.js",
+    "start": "bun tools/serve.js",
+    "test": "bun test"
+  }
+}

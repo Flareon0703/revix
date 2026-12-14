@@ -1,0 +1,13 @@
+{
+  "name": "REVIX — GCSE Learning",
+  "short_name": "REVIX",
+  "description": "Learn, check and master your GCSE subjects.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f5fb",
+  "theme_color": "#14122e",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
