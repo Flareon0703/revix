@@ -129,4 +129,26 @@ describe('mastery summaries', () => {
     expect(averageScore([{ status: 'mastered', score: 90 }, { status: 'learning', score: 10 }, { status: 'not-started', score: 0 }])).toBe(50);
     expect(averageScore([{ status: 'not-started', score: 0 }])).toBe(0);
   });
+
+  test('a self-reported last-minute check does not prove retention', () => {
+    const m = computeMastery(topic, state({
+      lesson: { startedAt: later(0), completedAt: later(1), sections: { s1: later(0), s2: later(0), s3: later(1) } },
+      skills: [{ pct: 90, awarded: 18, max: 20, at: later(2) }],
+      exams: [{ pct: 80, awarded: 8, max: 10, at: later(3) }],
+      recall: [{ pct: 100, at: later(9), kind: 'lastminute', selfReport: true }],
+    }), new Date(later(10)));
+    expect(m.status).toBe('nearly-mastered');
+    expect(m.evidence.laterSuccess).toBe(false);
+  });
+
+  test('a marked recall still proves retention', () => {
+    const m = computeMastery(topic, state({
+      lesson: { startedAt: later(0), completedAt: later(1), sections: { s1: later(0), s2: later(0), s3: later(1) } },
+      skills: [{ pct: 90, awarded: 18, max: 20, at: later(2) }],
+      exams: [{ pct: 80, awarded: 8, max: 10, at: later(3) }],
+      recall: [{ pct: 85, at: later(9), kind: 'quickfire' }],
+    }), new Date(later(10)));
+    expect(m.status).toBe('mastered');
+    expect(m.evidence.laterSuccess).toBe(true);
+  });
 });

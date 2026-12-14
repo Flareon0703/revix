@@ -77,6 +77,8 @@ export function computeMastery(topic, state = {}, now = new Date()) {
   const skills = Array.isArray(state.skills) ? state.skills : [];
   const exams = Array.isArray(state.exams) ? state.exams : [];
   const recall = Array.isArray(state.recall) ? state.recall : [];
+  // Self-reported checks (last-minute "I said it") are not retention evidence.
+  const recallEvidence = recall.filter((r) => !r.selfReport);
 
   const sectionIds = (topic?.sections ?? []).map((s) => s.id);
   const doneSections = sectionIds.filter((id) => lesson.sections?.[id]);
@@ -87,14 +89,14 @@ export function computeMastery(topic, state = {}, now = new Date()) {
   const started = Boolean(lesson.startedAt || lessonDone || skills.length || exams.length || recall.length);
 
   const skillsAt = bestSkills?.at ? new Date(bestSkills.at) : null;
-  const laterRecalls = recall.filter((r) => {
+  const laterRecalls = recallEvidence.filter((r) => {
     const rAt = at(r.at);
     if (!rAt) return false;
     if (!skillsAt) return false;
     return rAt.getTime() - skillsAt.getTime() >= 3 * DAY;
   });
   const laterSuccess = laterRecalls.some((r) => r.pct >= 70);
-  const recentRecalls = [...recall].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 3);
+  const recentRecalls = [...recallEvidence].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 3);
   const retentionPct = recentRecalls.length
     ? Math.round(recentRecalls.reduce((sum, r) => sum + (r.pct ?? 0), 0) / recentRecalls.length)
     : 0;
@@ -168,7 +170,7 @@ export function computeMastery(topic, state = {}, now = new Date()) {
       if (examWeak) status = 'developing';
       else if (gates.every((g) => g.met)) {
         // A failed later recall sends a mastered topic back for practice.
-        const afterMastery = [...recall]
+        const afterMastery = [...recallEvidence]
           .filter((r) => at(r.at) && exams.length && at(r.at) > at(bestExam.at ?? 0))
           .sort((a, b) => new Date(b.at) - new Date(a.at))[0];
         if (afterMastery && afterMastery.pct < 50) {

@@ -57,7 +57,10 @@ export function render() {
   }
   due.sort((a, b) => new Date(a.due) - new Date(b.due));
 
-  const librarySubjects = SUBJECTS.filter((s) => topics.some((t) => t.subject === s.id));
+  const mine = profile?.subjects ?? [];
+  const librarySubjects = SUBJECTS
+    .filter((s) => topics.some((t) => t.subject === s.id))
+    .filter((s) => !mine.length || mine.includes(s.id));
   const unlocked = Object.entries(state.achievements ?? {})
     .sort((a, b) => new Date(b[1]) - new Date(a[1]));
   const achievementDefs = unlocked

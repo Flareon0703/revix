@@ -3,6 +3,7 @@ import { TOPICS } from '../data/topics/index.js';
 import { SUBJECTS } from '../data/subjects.js';
 import { computeMastery } from '../src/engines/mastery.js';
 import { markQuestion } from '../src/engines/marking.js';
+import { parseCurriculumCsv, makeCustomTopic } from '../src/curriculum.js';
 
 const subjectIds = new Set(SUBJECTS.map((s) => s.id));
 const topicIds = new Set(TOPICS.map((t) => t.id));
@@ -147,5 +148,40 @@ describe('curriculum integrity', () => {
       expect(m.status).toBe('not-started');
       expect(m.score).toBe(0);
     }
+  });
+});
+
+describe('curriculum import', () => {
+  test('reads the documented five-column format', () => {
+    const csv = 'subject,year,title,summary,objectives\nMathematics,10,Surds,Simplify and calculate with surds,Use surd rules; Rationalise denominators';
+    const { rows, errors } = parseCurriculumCsv(csv);
+    expect(errors.length).toBe(0);
+    expect(rows.length).toBe(1);
+    expect(rows[0].subject).toBe('maths');
+    expect(rows[0].year).toBe(10);
+    expect(rows[0].title).toBe('Surds');
+    expect(rows[0].summary).toBe('Simplify and calculate with surds');
+    expect(rows[0].objectives).toEqual(['Use surd rules', 'Rationalise denominators']);
+  });
+
+  test('keeps the simple three-column format', () => {
+    const { rows } = parseCurriculumCsv('Biology,Enzymes,Lock and key; Denature');
+    expect(rows[0].subject).toBe('biology');
+    expect(rows[0].title).toBe('Enzymes');
+    expect(rows[0].objectives).toEqual(['Lock and key', 'Denature']);
+  });
+
+  test('handles quoted commas in a title', () => {
+    const { rows } = parseCurriculumCsv('subject,title,objectives\nMathematics,"Vectors, column form",Add vectors');
+    expect(rows[0].title).toBe('Vectors, column form');
+  });
+
+  test('an imported outline keeps its year and summary', () => {
+    const topic = makeCustomTopic({
+      subject: 'maths', title: 'Surds', summary: 'Simplify surds', year: 11, objectives: ['Use surd rules'],
+    });
+    expect(topic.year).toBe(11);
+    expect(topic.subtitle).toBe('Simplify surds');
+    expect(topic.outline).toBe(true);
   });
 });

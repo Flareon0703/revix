@@ -211,3 +211,23 @@ describe('marking: sets, helpers and marks', () => {
     expect(normalise('CO₂')).toBe('co2');
   });
 });
+
+describe('marking: negation and word forms', () => {
+  const transport = {
+    id: 'neg',
+    type: 'short',
+    marks: 1,
+    points: [{ id: 'p1', text: 'Water moves into the cell', marks: 1, accept: ['move into the cell', 'water enters the cell'] }],
+  };
+
+  test('a negated exact phrase earns no mark', () => {
+    const r = markQuestion(transport, 'Water does not move into the cell.');
+    expect(r.awarded).toBe(0);
+    expect(r.points[0].hit).toBe(false);
+  });
+
+  test('a third-person verb matches its base form', () => {
+    const r = markQuestion(transport, 'Water moves into the cell.');
+    expect(r.awarded).toBe(1);
+  });
+});

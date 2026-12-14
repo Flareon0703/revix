@@ -101,7 +101,9 @@ export function stem(word) {
   if (w.length > 4 && w.endsWith('ies')) w = `${w.slice(0, -3)}y`;
   else if (w.length > 4 && w.endsWith('ing')) w = w.slice(0, -3);
   else if (w.length > 3 && w.endsWith('ed')) w = w.slice(0, -2);
-  else if (w.length > 3 && w.endsWith('es')) w = w.slice(0, -2);
+  else if (w.length > 4 && /(?:ch|sh|ss|x|z)es$/.test(w)) w = w.slice(0, -2);
+  else if (w.length > 4 && w.endsWith('es') && w.slice(0, -1).endsWith('e')) w = w.slice(0, -1);
+  else if (w.length > 3 && w.endsWith('oes')) w = w.slice(0, -2);
   else if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) w = w.slice(0, -1);
   return w;
 }
@@ -132,6 +134,8 @@ function findPhrase(normAnswer, tokens, phrase) {
   const idx = ` ${normAnswer} `.indexOf(` ${normPhrase} `);
   if (idx !== -1) {
     const tokenIndex = ` ${normAnswer} `.slice(0, idx).trim().split(' ').filter(Boolean).length;
+    // A negated sentence must not earn the point ("water does not move into the cell").
+    if (isNegated(tokens, tokenIndex, [])) return { hit: false, strong: false, negated: true };
     return { hit: true, strong: true, index: tokenIndex };
   }
 

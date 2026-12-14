@@ -1,9 +1,9 @@
 import {
-  esc, icon, ring, masteryPill, progressBar, subjectIcon, pageHead, emptyState, rerender, plural,
+  esc, icon, ring, masteryPill, subjectIcon, pageHead, emptyState, rerender, plural,
 } from '../ui.js';
 import { store, activeProfile } from '../store.js';
 import { SUBJECTS, SCHOOL_SOURCE, allTopics, subjectById, topicsForSubject, yearsLabel } from '../curriculum.js';
-import { masteryOf, masteryOf as mOf } from '../store.js';
+import { masteryOf } from '../store.js';
 import { computeMastery } from '../engines/mastery.js';
 import { recommendNext } from '../engines/recommend.js';
 import { isDue, dueLabel } from '../engines/srs.js';
@@ -70,8 +70,8 @@ export function renderSubjects() {
         <div class="subject-card__top">
           ${subjectIcon(subject)}
           <div>
-            <div class="subject-card__name">${esc(subject.name)}</div>
-            <div class="subject-card__meta">${plural(items.length, 'topic')} · ${mastered} mastered</div>
+                          <div class="subject-card__name">${esc(subject.name)} <span class="pill pill--brand" style="font-size:.6rem;vertical-align:middle">REVIX library</span></div>
+              <div class="subject-card__meta">${plural(items.length, 'topic')} · ${mastered} mastered</div>
           </div>
         </div>
         <div class="subject-card__bar"><span style="width:${avg}%"></span></div>
@@ -121,6 +121,8 @@ export function renderSubject(params) {
   const year10 = topics.filter((t) => t.year === 10);
   const year11 = topics.filter((t) => t.year === 11);
   const other = topics.filter((t) => t.year !== 10 && t.year !== 11);
+  const schoolSubject = SUBJECTS.some((s) => s.id === subject.id);
+  const hasLessons = topics.some((t) => !t.outline);
 
   const topicRow = (topic, index) => {
     const m = mastery.get(topic.id);
@@ -213,10 +215,13 @@ export function renderSubject(params) {
       <section class="card card--soft">
         <div class="card__title" style="margin-bottom:6px">Source</div>
         <div class="row row--wrap" style="gap:8px;margin-bottom:10px">
-          <span class="source-badge">${icon('check')} School subject list</span>
-          <span class="source-badge source-badge--soft">${icon('book')} REVIX core lessons</span>
+          ${schoolSubject
+            ? `<span class="source-badge">${icon('check')} School subject list</span>${hasLessons ? `<span class="source-badge source-badge--soft">${icon('book')} REVIX core lessons</span>` : ''}`
+            : `<span class="source-badge">${icon('upload')} Imported outline</span>`}
         </div>
-        <p class="tiny muted" style="margin:0">Your document confirms this subject. The lessons are a REVIX library aligned to GCSE subject content and do not claim to be your school’s scheme of work.</p>
+        <p class="tiny muted" style="margin:0">${schoolSubject
+          ? `Your document confirms this subject.${hasLessons ? ' The lessons are a REVIX library aligned to GCSE subject content and do not claim to be your school’s scheme of work.' : ' Your upload did not include its topics, so this page shows the school subject only.'}`
+          : 'This subject is not in your school’s uploaded subject list. It comes from a curriculum import, so REVIX does not label it as school content.'}</p>
       </section>
     </aside>
   </div>`}`;

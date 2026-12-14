@@ -28,7 +28,7 @@ export function render() {
   const bestDay = Object.entries(state.activity ?? {}).sort((a, b) => (b[1].xp ?? 0) - (a[1].xp ?? 0))[0];
 
   const examHistory = mastery
-    .flatMap((m) => (m.topic.examAttempts ?? []).map((a) => ({ topic: m.topic, ...a })))
+    .flatMap((m) => (state.topics[m.topic.id]?.exams ?? []).map((a) => ({ topic: m.topic, ...a })))
     .sort((a, b) => new Date(b.at) - new Date(a.at))
     .slice(0, 8);
 

@@ -81,9 +81,9 @@ export function recommendNext(state, topics, opts = {}) {
       subject: item.topic.subject,
       title: `Review: ${item.topic.title}`,
       action: 'Start review',
-      href: `#/revise/flashcards/${item.topic.id}`,
-      why: `You learned this ${readableDays(daysSince(item.mastery.lastActivityAt, now))}. A short review now is the best way to keep it in memory.`,
-      icon: 'layers',
+      href: `#/revise/quickfire/${item.topic.id}`,
+      why: `You learned this ${readableDays(daysSince(item.mastery.lastActivityAt, now))}. A short marked review now is the best way to keep it in memory.`,
+      icon: 'bolt',
       priority: 90,
     });
   }

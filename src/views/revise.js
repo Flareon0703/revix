@@ -260,19 +260,22 @@ function rateFlash(rating, params) {
 
 /* ---------------- quick-fire ---------------- */
 
-function buildQuickfirePool() {
+function buildQuickfirePool(topicId = null) {
   const state = store.state;
   const topics = allTopics(state);
-  const studied = topics.filter((t) => masteryOf(t).status !== 'not-started');
+  const studied = topics.filter((t) => masteryOf(t).status !== 'not-started' && (!topicId || t.id === topicId));
   const poolFrom = (list) => list.flatMap((t) => t.skillsCheck
     .filter((q) => ['mcq', 'gap', 'numeric', 'algebra'].includes(q.type))
     .map((q) => ({ question: q, topic: t })));
   return poolFrom(studied).sort(() => Math.random() - 0.5).slice(0, 12);
 }
 
-export function renderQuickfire() {
+export function renderQuickfire(params = {}) {
+  const topicId = params.topicId ?? null;
+  if (qf.topicId !== topicId) qf.active = false;
   if (!qf.active) {
-    qf.questions = buildQuickfirePool();
+    qf.topicId = topicId;
+    qf.questions = buildQuickfirePool(topicId);
     qf.index = 0;
     qf.score = 0;
     qf.answered = 0;
@@ -476,7 +479,7 @@ export function renderMixed() {
     ${mix.results ? `<div class="result-hero" style="margin-bottom:16px">
       ${ring(pct, { size: 120, stroke: 9, tone: pct >= 70 ? 'teal' : 'amber', label: `${pct}%`, sub: 'Mixed set' })}
       <div><h2>${pct >= 70 ? 'Holding up across topics' : 'Good diagnostic session'}</h2><p>${awarded} of ${max} marks across ${new Set(mix.questions.map((q) => q.topic.id)).size} ${new Set(mix.questions.map((q) => q.topic.id)).size === 1 ? 'topic' : 'topics'}. The breakdown below shows where recall is weaker.</p></div>
-    </div>` : `<div class="card" style="margin-bottom:16px"><div class="card__title">A set built from your weakest topics</div><p class="small muted" style="margin:4px 0 0">A short set built from your weakest topics. Answer in your own words; each question is marked against its mark scheme.</p></div>`}
+    </div>` : `<div class="card" style="margin-bottom:16px"><div class="card__title">A set built from your weakest topics</div><p class="small muted" style="margin:4px 0 0">Answer in your own words. Each question is marked against its mark scheme.</p></div>`}
 
     <div class="stack" style="gap:14px">
       ${mix.questions.map(({ question, topic }, i) => {
@@ -761,7 +764,7 @@ export function bindLastMinute(root, params) {
       logActivity({ topic: topic.id, lastMinute: 1, questions: Math.min(5, topic.skillsCheck.length), xp: 15, minutes: 5 });
       const entry = state.topics[topic.id] ??= ensureTopic(topic.id);
       entry.recall ??= [];
-      entry.recall.push({ pct: Math.round((got.size / Math.max(1, Math.min(5, topic.skillsCheck.length))) * 100), correct: got.size, total: Math.min(5, topic.skillsCheck.length), at: new Date().toISOString(), kind: 'lastminute' });
+      entry.recall.push({ pct: Math.round((got.size / Math.max(1, Math.min(5, topic.skillsCheck.length))) * 100), correct: got.size, total: Math.min(5, topic.skillsCheck.length), at: new Date().toISOString(), kind: 'lastminute', selfReport: true });
     });
     location.hash = '#/revise';
   });

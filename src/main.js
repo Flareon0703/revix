@@ -80,7 +80,7 @@ function parseRoute() {
       const topic = c ? topicById(c, store.state) : null;
       return { name: 'flashcards', params: { topicId: c ?? null }, nav: 'revise', crumb: ['Revision', topic ? topic.title : 'Flashcards'], topicId: c ?? null };
     }
-    if (b === 'quickfire') return { name: 'quickfire', params: {}, nav: 'revise', crumb: ['Revision', 'Quick-fire recall'] };
+    if (b === 'quickfire') return { name: 'quickfire', params: { topicId: c ?? null }, nav: 'revise', crumb: ['Revision', 'Quick-fire recall'], topicId: c ?? null };
     if (b === 'mixed') return { name: 'mixed', params: {}, nav: 'revise', crumb: ['Revision', 'Mixed revision'] };
     if (b === 'mistakes') return { name: 'mistakes', params: {}, nav: 'revise', crumb: ['Revision', 'Mistake review'] };
     if (b === 'lastminute') {
@@ -120,7 +120,7 @@ function resolveView(route) {
       return { html: renderFlashcards(route.params), bind: bindFlashcards };
     case 'quickfire':
       return {
-        html: renderQuickfire(),
+        html: renderQuickfire(route.params),
         bind: (root) => { bindQuickfire(root); bindQuickfireSummary(root); },
       };
     case 'mixed':
@@ -371,7 +371,6 @@ function tutorQuizHtml(state) {
 function sendTutorMessage(raw, topic) {
   const text = String(raw ?? '').trim();
   if (!text) return;
-  closeTutorIfNeeded(false);
   pushTutor('user', text);
   const recommendations = recommendNext(store.state, allTopics(store.state), { limit: 2 });
   const reply = tutorReply({ message: text, topic, activeQuestion: tutorContext.question, recommendations });
@@ -379,8 +378,6 @@ function sendTutorMessage(raw, topic) {
   tutorQuiz = reply.quiz ? { question: reply.quiz, answered: false, result: null } : null;
   renderTutorPanel();
 }
-
-function closeTutorIfNeeded() { /* keeps the panel open while chatting */ }
 
 /* ---------------- events ---------------- */
 

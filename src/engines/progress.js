@@ -262,14 +262,16 @@ export function achievementContext(state, derived) {
       sections: activity.reduce((s, d) => s + (d.sections ?? 0), 0),
       lessons: Object.values(topics).filter((t) => t.lesson?.completedAt).length,
       skills: Object.values(topics).reduce((s, t) => s + (t.skills?.length ?? 0), 0),
-      examQuestions: Object.values(topics).reduce((s, t) => s + (t.examResults?.length ?? 0), 0),
+      examQuestions: Object.values(topics).reduce(
+        (s, t) => s + (t.exams ?? []).reduce((n, e) => n + (e.questions ?? 1), 0), 0,
+      ),
       cards: activity.reduce((s, d) => s + (d.cards ?? 0), 0),
       returns: activity.reduce((s, d) => s + (d.returns ?? 0), 0),
       lastMinute: activity.reduce((s, d) => s + (d.lastMinute ?? 0), 0),
     },
     bestSkills: Math.max(0, ...topicValues.map((t) => Math.max(0, ...(t.skills ?? []).map((s) => s.pct)))),
     fullExtended: Object.values(topics).reduce(
-      (s, t) => s + (t.examResults ?? []).filter((r) => r.pct === 100 && r.extended).length, 0),
+      (s, t) => s + (t.exams ?? []).filter((e) => e.fullExtended).length, 0),
     streakBest: state.streak?.best ?? 0,
     mastered: topicValues.filter((t) => derived.statusOf(t) === 'mastered').length,
     subjectsStudied: studiedSubjects.size,

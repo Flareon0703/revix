@@ -80,25 +80,57 @@ export function searchTopics(query, state) {
     .map((x) => x.topic);
 }
 
+function splitCsvLine(line) {
+  const cells = [];
+  let current = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') { current += '"'; i += 1; }
+      else if (ch === '"') quoted = false;
+      else current += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { cells.push(current); current = ''; }
+    else current += ch;
+  }
+  cells.push(current);
+  return cells.map((c) => c.trim());
+}
+
 /**
  * Import rows in the form:
  *   subject,topic,objective 1; objective 2
- * A header row is optional. Unknown subjects fall back to a free-text subject.
+ * A header row is optional. Named headers enable the fuller form:
+ *   subject,year,title,summary,objectives
+ * Unknown subjects fall back to a free-text subject.
  */
 export function parseCurriculumCsv(text) {
   const rows = String(text ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const out = [];
   const errors = [];
+  if (!rows.length) return { rows: out, errors };
+
+  const first = splitCsvLine(rows[0]).map((c) => c.toLowerCase());
+  const headerIndex = (names) => first.findIndex((h) => names.includes(h));
+  const hasHeader = first.includes('subject') && (first.includes('title') || first.includes('topic'));
+  const columns = hasHeader ? {
+    subject: headerIndex(['subject']),
+    title: headerIndex(['title', 'topic']),
+    objectives: headerIndex(['objectives', 'objective']),
+    year: headerIndex(['year']),
+    summary: headerIndex(['summary', 'subtitle']),
+  } : { subject: 0, title: 1, objectives: 2, year: -1, summary: -1 };
+
   rows.forEach((row, index) => {
-    if (index === 0 && /^subject\s*,/i.test(row)) return;
-    const parts = row.split(',');
-    if (parts.length < 2) {
-      errors.push({ row: index + 1, message: 'Needs at least a subject and a topic.' });
-      return;
-    }
-    const subjectRaw = parts[0].trim();
-    const title = parts[1].trim();
-    const objectives = parts.slice(2).join(',').split(';').map((s) => s.trim()).filter(Boolean);
+    if (hasHeader && index === 0) return;
+    const parts = splitCsvLine(row);
+    const pick = (col) => (col >= 0 ? parts[col] ?? '' : '');
+    const subjectRaw = pick(columns.subject).trim();
+    const title = pick(columns.title).trim();
+    const objectives = pick(columns.objectives).split(';').map((s) => s.trim()).filter(Boolean);
+    const yearRaw = pick(columns.year);
+    const summary = pick(columns.summary);
     if (!subjectRaw || !title) {
       errors.push({ row: index + 1, message: 'Subject and topic cannot be empty.' });
       return;
@@ -108,6 +140,8 @@ export function parseCurriculumCsv(text) {
       subject: subject?.id ?? slug(subjectRaw),
       subjectLabel: subject?.name ?? subjectRaw,
       title,
+      summary: summary || null,
+      year: Number(yearRaw) === 11 ? 11 : Number(yearRaw) === 10 ? 10 : null,
       objectives,
     });
   });
@@ -118,14 +152,14 @@ export function slug(text) {
   return String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'imported';
 }
 
-export function makeCustomTopic({ subject, subjectLabel, title, objectives }, index = 0) {
+export function makeCustomTopic({ subject, subjectLabel, title, summary, year, objectives }, index = 0) {
   const meta = subjectById(subject);
   return {
     id: `custom-${subject}-${slug(title)}-${Date.now().toString(36)}-${index}`,
     subject,
     title,
-    subtitle: objectives?.[0] ?? `Imported from your school curriculum${subjectLabel ? ` · ${subjectLabel}` : ''}`,
-    year: 10,
+    subtitle: summary || objectives?.[0] || `Imported from your school curriculum${subjectLabel ? ` · ${subjectLabel}` : ''}`,
+    year: year === 11 ? 11 : 10,
     minutes: 20,
     difficulty: 2,
     objectives: (objectives ?? []).map((text, i) => ({ id: `co${i + 1}`, text })),

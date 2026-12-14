@@ -43,7 +43,7 @@ function pathFor(topic, mastery) {
       id: 'review',
       title: 'Spaced review',
       sub: mastery.gates.find((g) => g.id === 'retention')?.detail ?? 'Scheduled after your Skills Check',
-      href: `#/revise/flashcards/${topic.id}`,
+      href: `#/revise/quickfire/${topic.id}`,
       done: mastery.evidence.laterSuccess,
       active: lessonDone && (bestExam ?? 0) >= 60 && !mastery.evidence.laterSuccess,
       cta: 'Review',
@@ -70,7 +70,7 @@ export function render(params) {
     lesson: { href: `#/learn/${topic.id}/${mastery.evidence.doneSections}`, label: mastery.evidence.doneSections ? 'Resume lesson' : 'Start learning' },
     skills: { href: `#/check/${topic.id}`, label: 'Take the Skills Check' },
     exam: { href: `#/exam/${topic.id}`, label: 'Practise exam questions' },
-    review: { href: `#/revise/flashcards/${topic.id}`, label: 'Review your cards' },
+    review: { href: `#/revise/quickfire/${topic.id}`, label: 'Prove recall with quick-fire' },
   }[mastery.nextStep.id] ?? { href: `#/learn/${topic.id}/0`, label: 'Open the lesson' };
 
   if (topic.outline) {

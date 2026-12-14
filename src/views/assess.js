@@ -187,7 +187,9 @@ function finishSkills(topic) {
     entry.skills = entry.skills.slice(-20);
     entry.skillDraft = null;
     entry.recall ??= [];
-    logActivity({ topic: topic.id, questions: results.length, marks: awarded, xp: 15 + Math.min(45, awarded * 2), minutes: 6 });
+    const previousBest = (entry.skills ?? []).reduce((best, attempt) => Math.max(best, attempt.pct), 0);
+    const retryingWeakTopic = entry.skills.length > 1 && previousBest < 70;
+    logActivity({ topic: topic.id, questions: results.length, marks: awarded, xp: 15 + Math.min(45, awarded * 2), minutes: 6, returns: retryingWeakTopic ? 1 : 0 });
   });
 
   for (const r of results) {
@@ -431,11 +433,18 @@ function finishExam(topic, answers, seconds) {
   mutate((state) => {
     const entry = state.topics[topic.id] ??= ensureTopic(topic.id);
     entry.exams ??= [];
-    entry.examAttempts ??= [];
-    entry.exams.push({ pct, awarded, max, at: new Date().toISOString(), needsReview: results.filter((r) => r.result.needsReview).length });
-    entry.exams = entry.exams.slice(-20);
-    entry.examAttempts.push({ answers, awarded, max, pct, at: new Date().toISOString(), seconds });
-    entry.examAttempts = entry.examAttempts.slice(-10);
+    entry.exams.push({
+      pct,
+      awarded,
+      max,
+      at: new Date().toISOString(),
+      seconds,
+      questions: results.length,
+      answers,
+      needsReview: results.filter((r) => r.result.needsReview).length,
+      fullExtended: results.some((r) => (r.question.extended || r.question.type === 'extended') && r.result.awarded === r.result.max),
+    });
+    entry.exams = entry.exams.slice(-10);
     logActivity({ topic: topic.id, questions: results.length, marks: awarded, xp: 20 + Math.min(60, awarded * 3), minutes: Math.max(1, Math.round(seconds / 60)) });
   });
 
@@ -458,7 +467,7 @@ function finishExam(topic, answers, seconds) {
 
 function renderExamResults(topic) {
   const ts = topicState(topic.id);
-  const attempt = ts.examAttempts?.[ts.examAttempts.length - 1];
+  const attempt = ts.exams?.[ts.exams.length - 1];
   if (!attempt) {
     return emptyState({ title: 'No exam attempt yet', text: 'Try the questions to get a marked response.', action: `<a class="btn btn--primary" href="#/exam/${topic.id}">Start exam practice</a>` });
   }

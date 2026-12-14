@@ -1,5 +1,5 @@
 /* REVIX offline shell. Registered on HTTPS only (GitHub Pages). */
-const CACHE = 'revix-v1';
+const CACHE = 'revix-v2';
 const SHELL = [
   './',
   './index.html',
@@ -39,11 +39,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Serve the cached copy at once, refresh it in the background, so a new
+  // deploy lands on the next visit instead of staying stale forever.
   event.respondWith(
-    caches.match(request).then((cached) => cached ?? fetch(request).then((response) => {
-      const copy = response.clone();
-      caches.open(CACHE).then((cache) => cache.put(request, copy));
-      return response;
-    })),
+    caches.match(request).then((cached) => {
+      const network = fetch(request).then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      }).catch(() => cached);
+      return cached || network;
+    }),
   );
 });

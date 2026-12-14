@@ -49,7 +49,6 @@ export function defaultTopicState() {
     lesson: { startedAt: null, completedAt: null, sections: {}, lastIndex: 0, marked: [] },
     skills: [],
     exams: [],
-    examResults: [],
     recall: [],
     notes: '',
   };
@@ -137,11 +136,31 @@ function migrate(raw, id) {
     seen: { ...base.seen, ...(raw.seen ?? {}) },
   };
   for (const [topicId, topicState] of Object.entries(raw.topics ?? {})) {
-    merged.topics[topicId] = {
+    const next = {
       ...defaultTopicState(),
       ...topicState,
       lesson: { ...defaultTopicState().lesson, ...(topicState.lesson ?? {}) },
     };
+    // Older saves kept the marked attempt in `examAttempts`. Fold it into `exams`.
+    if (next.examAttempts?.length) {
+      for (const attempt of next.examAttempts) {
+        const existing = next.exams.find((e) => e.at === attempt.at)
+          ?? next.exams.find((e) => !e.answers && Math.abs(new Date(e.at) - new Date(attempt.at)) < 5000);
+        if (existing) {
+          existing.answers ??= attempt.answers;
+          existing.seconds ??= attempt.seconds;
+        } else {
+          next.exams.push({ ...attempt, questions: attempt.questions ?? 1 });
+        }
+      }
+    }
+    // Last-minute checks are self-reported, so older entries must not count as retention evidence.
+    for (const item of next.recall ?? []) {
+      if (item.kind === 'lastminute') item.selfReport = true;
+    }
+    delete next.examAttempts;
+    delete next.examResults;
+    merged.topics[topicId] = next;
   }
   return merged;
 }
@@ -346,7 +365,7 @@ function mergeInto(target, source) {
       continue;
     }
     const mine = target.topics[id];
-    for (const key of ['skills', 'exams', 'examResults', 'recall']) {
+    for (const key of ['skills', 'exams', 'recall']) {
       const seen = new Set((mine[key] ?? []).map((x) => x.at ?? x.id));
       for (const item of ts[key] ?? []) {
         if (!seen.has(item.at ?? item.id)) (mine[key] ??= []).push(item);

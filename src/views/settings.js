@@ -252,7 +252,7 @@ export function renderCurriculum() {
     </section>
 
     <section class="card">
-      <div class="card__head"><div><div class="card__title">Import your topic list</div><div class="card__sub">CSV: subject, topic, objectives (separated by ;)</div></div></div>
+      <div class="card__head"><div><div class="card__title">Import your topic list</div><div class="card__sub">CSV: subject, topic, objectives. Optional header row: subject,year,title,summary,objectives</div></div></div>
       <textarea class="textarea import-area" data-import-text placeholder="Mathematics,Solving inequalities,Solve linear inequalities; Represent solutions on a number line
 Biology,Cell transport,Diffusion; Osmosis; Active transport"></textarea>
       <div class="row row--between row--wrap" style="margin-top:10px">
