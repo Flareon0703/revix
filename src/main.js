@@ -456,6 +456,13 @@ function boot() {
   ensureShell();
   renderRoute();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return;
+      reloading = true;
+      location.reload();
+    });
     navigator.serviceWorker.register('./service-worker.js').catch(() => {});
   }
 }
