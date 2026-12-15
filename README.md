@@ -16,7 +16,7 @@ REVIX is a GCSE learning and revision platform for Year 10 and Year 11. It teach
 - **Spaced repetition** with flashcards and confidence ratings.
 - **Revision modes**: quick-fire recall, mixed revision, mistake review and last-minute revision.
 - **XP, levels, streaks, daily missions, weekly challenges and achievements.**
-- **A built-in tutor** that answers from lesson content, gives hints and refuses to hand over answers. It can optionally connect to Google Gemini.
+- **A built-in tutor** that answers from lesson content, gives hints and refuses to hand over answers. It can optionally connect to Google Gemini with a key the learner saves in the browser.
 - **Local profiles** with export and import. No REVIX server, no tracking, no ads.
 
 ## Curriculum source
@@ -32,20 +32,23 @@ Mathematics,10,Surds,Simplify and calculate with surds,Use surd rules; Rationali
 
 Imported topics are labelled as school curriculum outlines. They do not pretend to have lessons.
 
-## Add a Google Gemini API key
+## Connect Google Gemini (optional)
 
-Open `src/config.js` and paste your key between the quotes:
+REVIX works without a key. The built-in tutor answers from the lesson content.
 
-```js
-export const GEMINI_API_KEY = 'YOUR_KEY_HERE';
-export const GEMINI_MODEL = 'gemini-2.5-flash';
-```
+To use Gemini:
 
-Get a key from [Google AI Studio](https://aistudio.google.com/apikey).
+1. Open the app.
+2. On first start, use the optional **Connect AI tutor** step. Or open **Settings → AI tutor**.
+3. Open [Google AI Studio](https://aistudio.google.com/apikey) and sign in.
+4. Select **Create API key** and copy the key.
+5. Paste the key in the app, select **Save key**, then select **Test key**.
 
-When the key is set, the tutor sends general questions to Gemini with the open lesson as context when no question is active. Hints, quizzes and all help with an active question stay local. If Gemini fails, the built-in tutor answers instead. When the key is empty or still a placeholder such as `YOUR_KEY_HERE`, the built-in tutor is used and no tutor data leaves the device.
+The key is stored in this browser only, as plain text in the browser's local storage. It is not encrypted. It is not in the source code, the repository or a progress export. The model is set in `src/config.js` with `GEMINI_MODEL`.
 
-**Security:** a key in `src/config.js` is served to every visitor and is visible in the public repository. Use a restricted key. In Google Cloud, limit it to the Generative Language API and, where possible, to your website address. Use a low quota and do not reuse a key from another project.
+When a key is saved, general tutor questions go to Gemini with the open lesson as context when no question is active. Hints, quizzes and all help with an active question stay local. If Gemini fails, the built-in tutor answers instead. Remove the key in Settings to return to the built-in tutor.
+
+**Security:** the key is visible to anyone who can use this browser profile. It is shared by all learner profiles in this browser. Use a restricted key with a low quota. Do not use a key from another project. Do not add a key on a shared computer. To revoke a key, delete it in Google AI Studio.
 
 ## Run locally
 
@@ -63,7 +66,7 @@ cd revix
 bun test
 ```
 
-The suite covers marking, mastery, spaced repetition, progress, curriculum integrity, recommendations, tutor grounding, Gemini request construction and the tutor routing/fallback path.
+The suite covers marking, mastery, spaced repetition, progress, curriculum integrity, recommendations, tutor grounding, Gemini request construction, browser key storage and the tutor routing/fallback path.
 
 ## Deploy to GitHub Pages
 
@@ -88,4 +91,4 @@ git push -u origin main
 
 All profiles and progress stay in the browser's `localStorage` on the device. REVIX sends no learning data to a REVIX server. Export a JSON backup from Settings to move progress to another device. Clearing browser data removes local progress, so keep a backup.
 
-If `GEMINI_API_KEY` is set in `src/config.js`, general tutor questions and the open lesson context are sent to Google Gemini. Work on an active question, hints and quizzes stay local. Remove the key to return to the built-in local tutor.
+If a Gemini key is saved in the browser, general tutor questions and the open lesson context are sent to Google Gemini. Work on an active question, hints and quizzes stay local. Remove the key in Settings to return to the built-in local tutor. The key is not included in progress exports.

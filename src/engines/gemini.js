@@ -3,20 +3,21 @@
  *
  * The tutor uses the open topic's lesson content as context, tells the model
  * not to give away answers to an active question, and falls back to the local
- * tutor if the request fails. The key is read from src/config.js.
+ * tutor if the request fails. The learner's key is read from browser storage by
+ * the caller and is never part of the source code.
  */
 
-import { GEMINI_API_KEY, GEMINI_MODEL } from '../config.js';
+import { GEMINI_MODEL } from '../config.js';
 
 const MAX_CONTEXT_CHARS = 14000;
 
 const PLACEHOLDER_KEYS = new Set(['YOUR_KEY_HERE', 'YOUR_GEMINI_API_KEY', 'PASTE_YOUR_KEY_HERE', 'AIza...']);
 
-export function geminiConfigured(key = GEMINI_API_KEY) {
+export function geminiConfigured(key = '') {
   const value = typeof key === 'string' ? key.trim() : '';
   if (!value) return false;
   if (PLACEHOLDER_KEYS.has(value)) return false;
-  if (/^YOUR_/i.test(value) || /KEY_HERE/i.test(value) || value === 'AIza...') return false;
+  if (/^YOUR_/i.test(value) || /KEY_HERE/i.test(value)) return false;
   return true;
 }
 
@@ -97,9 +98,9 @@ LESSON CONTEXT
 ${context}`;
 }
 
-export function buildGeminiRequest({ message, topic, activeQuestion = null, apiKey = GEMINI_API_KEY, model = GEMINI_MODEL }) {
+function buildGenerateRequest({ apiKey = '', model = GEMINI_MODEL, body }) {
   const key = String(apiKey ?? '').trim();
-  if (!geminiConfigured(key)) throw new Error('Gemini API key is not set. Add it to src/config.js.');
+  if (!geminiConfigured(key)) throw new Error('Gemini API key is not set. Add your key in Settings.');
   const chosenModel = String(model || 'gemini-2.5-flash').trim();
   return {
     url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(chosenModel)}:generateContent`,
@@ -109,25 +110,24 @@ export function buildGeminiRequest({ message, topic, activeQuestion = null, apiK
         'Content-Type': 'application/json',
         'x-goog-api-key': key,
       },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: buildTutorSystemPrompt({ topic, activeQuestion }) }] },
-        contents: [{ role: 'user', parts: [{ text: String(message ?? '') }] }],
-        generationConfig: { temperature: 0.25, maxOutputTokens: 512 },
-      }),
+      body: JSON.stringify(body),
     },
   };
 }
 
-export async function geminiTutorReply({
-  message,
-  topic,
-  activeQuestion = null,
-  apiKey = GEMINI_API_KEY,
-  model = GEMINI_MODEL,
-  fetchImpl = fetch,
-  timeoutMs = 30000,
-}) {
-  const { url, init } = buildGeminiRequest({ message, topic, activeQuestion, apiKey, model });
+export function buildGeminiRequest({ message, topic, activeQuestion = null, apiKey = '', model = GEMINI_MODEL }) {
+  return buildGenerateRequest({
+    apiKey,
+    model,
+    body: {
+      systemInstruction: { parts: [{ text: buildTutorSystemPrompt({ topic, activeQuestion }) }] },
+      contents: [{ role: 'user', parts: [{ text: String(message ?? '') }] }],
+      generationConfig: { temperature: 0.25, maxOutputTokens: 512 },
+    },
+  });
+}
+
+async function requestGemini({ url, init, fetchImpl = fetch, timeoutMs = 30000 }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response;
@@ -151,6 +151,20 @@ export async function geminiTutorReply({
     const detail = data?.error?.message ? `: ${data.error.message}` : '';
     throw new Error(`Gemini request failed (HTTP ${response.status})${detail}`);
   }
+  return data;
+}
+
+export async function geminiTutorReply({
+  message,
+  topic,
+  activeQuestion = null,
+  apiKey = '',
+  model = GEMINI_MODEL,
+  fetchImpl = fetch,
+  timeoutMs = 30000,
+}) {
+  const { url, init } = buildGeminiRequest({ message, topic, activeQuestion, apiKey, model });
+  const data = await requestGemini({ url, init, fetchImpl, timeoutMs });
 
   const text = (data?.candidates?.[0]?.content?.parts ?? [])
     .map((part) => part?.text ?? '')
@@ -168,4 +182,38 @@ export async function geminiTutorReply({
       ? 'Google Gemini · hint only for the active question'
       : 'Google Gemini · based on this REVIX lesson',
   };
+}
+
+export async function verifyGeminiKey({
+  apiKey = '',
+  model = GEMINI_MODEL,
+  fetchImpl = fetch,
+  timeoutMs = 20000,
+} = {}) {
+  const key = String(apiKey ?? '').trim();
+  if (!geminiConfigured(key)) throw new Error('Enter a Gemini API key first.');
+  const { url, init } = buildGenerateRequest({
+    apiKey: key,
+    model,
+    body: {
+      contents: [{ role: 'user', parts: [{ text: 'Reply with the single word OK.' }] }],
+      generationConfig: {
+        temperature: 0,
+        maxOutputTokens: 16,
+        thinkingConfig: { thinkingBudget: 0 },
+      },
+    },
+  });
+  const data = await requestGemini({ url, init, fetchImpl, timeoutMs });
+
+  const text = (data?.candidates?.[0]?.content?.parts ?? [])
+    .map((part) => part?.text ?? '')
+    .filter(Boolean)
+    .join('')
+    .trim();
+  if (!text) {
+    const reason = data?.promptFeedback?.blockReason ?? data?.candidates?.[0]?.finishReason;
+    throw new Error(`Gemini returned no text${reason ? ` (${reason})` : ''}.`);
+  }
+  return { ok: true, text };
 }

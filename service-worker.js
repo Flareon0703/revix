@@ -1,5 +1,5 @@
 /* REVIX offline shell. Registered on HTTPS only (GitHub Pages). */
-const CACHE = 'revix-v3';
+const CACHE = 'revix-v4';
 const SHELL = [
   './',
   './index.html',

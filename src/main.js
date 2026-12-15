@@ -12,7 +12,7 @@ import {
 import { levelInfo, dayKey } from './engines/progress.js';
 import { recommendNext } from './engines/recommend.js';
 import { markQuestion } from './engines/marking.js';
-import { geminiConfigured } from './engines/gemini.js';
+import { readGeminiKey, geminiKeyStatus } from './engines/api-key.js';
 import { planTutorReply, resolveTutorReply } from './engines/tutor-service.js';
 import { isDue } from './engines/srs.js';
 
@@ -295,6 +295,7 @@ function renderTutorPanel() {
   if (!panel) return;
   const topic = tutorContext.topicId ? topicById(tutorContext.topicId, store.state) : null;
   const messages = tutorMessages();
+  const geminiOn = geminiKeyStatus().active;
   const suggestions = topic
     ? ['Explain this simply', 'Give me an example', 'Quiz me', 'What should I learn next?']
     : ['What should I learn next?', 'How do I revise?'];
@@ -322,7 +323,7 @@ function renderTutorPanel() {
       <input id="tutor-input" class="input" placeholder="Ask about this topic…" autocomplete="off" aria-label="Message the tutor" ${tutorBusy ? 'disabled' : ''}>
       <button type="submit" aria-label="Send message" ${tutorBusy ? 'disabled' : ''}>${icon('send')}</button>
     </form>
-    <div class="tutor-note">${geminiConfigured() ? 'Gemini connected · grounded in this lesson · local for hints and quizzes' : 'Built-in tutor · answers from your REVIX lessons'}</div>`;
+    <div class="tutor-note">${geminiOn ? 'Gemini connected · grounded in this lesson · local for hints and quizzes' : 'Built-in tutor · answers from your REVIX lessons'}</div>`;
 
   panel.querySelector('#tutor-close').addEventListener('click', closeTutor);
   panel.querySelector('#tutor-form').addEventListener('submit', (event) => {
@@ -377,14 +378,15 @@ async function sendTutorMessage(raw, topic) {
   pushTutor('user', text);
   const activeQuestion = tutorContext.question;
   const recommendations = recommendNext(store.state, allTopics(store.state), { limit: 2 });
-  const plan = planTutorReply({ message: text, topic, activeQuestion, recommendations });
+  const apiKey = readGeminiKey();
+  const plan = planTutorReply({ message: text, topic, activeQuestion, recommendations, apiKey });
   if (plan.useGemini) {
     tutorBusy = true;
     renderTutorPanel();
   }
   let reply;
   try {
-    reply = await resolveTutorReply({ message: text, topic, activeQuestion, plan });
+    reply = await resolveTutorReply({ message: text, topic, activeQuestion, plan, apiKey });
   } finally {
     tutorBusy = false;
   }

@@ -8,7 +8,10 @@ import {
 import { SUBJECTS, SCHOOL_SOURCE, allTopics, parseCurriculumCsv, makeCustomTopic, topicsForSubject } from '../curriculum.js';
 import { levelInfo } from '../engines/progress.js';
 import { computeMastery } from '../engines/mastery.js';
-import { geminiConfigured } from '../engines/gemini.js';
+import { geminiConfigured, verifyGeminiKey } from '../engines/gemini.js';
+import {
+  readGeminiKey, saveGeminiKey, clearGeminiKey, looksLikeGeminiKey, geminiKeyStatus,
+} from '../engines/api-key.js';
 import { GEMINI_MODEL } from '../config.js';
 
 const ACCENTS = [
@@ -24,7 +27,11 @@ export function renderSettings() {
   const profile = activeProfile();
   const info = levelInfo(state.xp ?? 0);
   const profiles = listProfiles();
-  const geminiOn = geminiConfigured();
+  const geminiKey = readGeminiKey();
+  const geminiStatus = geminiKeyStatus(geminiKey);
+  const geminiOn = geminiStatus.active;
+  const hasKey = geminiStatus.hasKey;
+  const maskedKey = geminiStatus.masked;
 
   return `${pageHead('Account', 'Settings', 'Your profile, your data and how REVIX behaves.', `<a class="btn btn--ghost" href="#/curriculum">${icon('book')} Curriculum</a>`)}
 
@@ -100,12 +107,42 @@ export function renderSettings() {
       </section>
 
       <section class="card">
-        <div class="card__head"><div><div class="card__title">AI tutor</div><div class="card__sub">Optional Google Gemini connection</div></div><span class="pill ${geminiOn ? 'pill--teal' : 'pill--slate'}">${geminiOn ? 'Gemini connected' : 'Local mode'}</span></div>
-        <p class="small muted">${geminiOn ? 'Gemini answers general tutor questions from the open lesson when no question is active, and falls back to the built-in tutor if a request fails. Hints, quizzes and all help with an active question stay local.' : 'The tutor works on this device from the lesson content. It does not need a key or the internet.'}</p>
-        <p class="tiny muted">To connect Gemini, open <code>src/config.js</code> and set <code>GEMINI_API_KEY</code>. The model is set by <code>GEMINI_MODEL</code> (currently ${esc(GEMINI_MODEL)}).</p>
+        <div class="card__head"><div><div class="card__title">AI tutor</div><div class="card__sub">Optional Google Gemini connection</div></div><span class="pill ${geminiOn ? 'pill--teal' : 'pill--slate'}">${geminiOn ? 'Gemini connected' : hasKey ? 'Key saved' : 'Local mode'}</span></div>
+        <p class="small muted">${geminiOn ? 'Gemini answers general tutor questions from the open lesson when no question is active, and falls back to the built-in tutor if a request fails. Hints, quizzes and all help with an active question stay local.' : hasKey ? 'A key is saved, but it is not active. Replace it with a real key or remove it.' : 'The tutor works on this device from the lesson content. It does not need a key or the internet.'}</p>
+        <div class="row row--between row--wrap" style="gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px">
+          <div>
+            <strong style="font-size:.86rem">${hasKey ? 'Key saved on this device' : 'No key saved'}</strong>
+            <div class="tiny muted">${hasKey ? `${esc(maskedKey)} · model ${esc(GEMINI_MODEL)}` : 'The built-in tutor is active.'}</div>
+            ${hasKey && !geminiOn ? '<div class="tiny error-text" style="margin-top:4px">This key is a placeholder. Replace it with a real key or remove it.</div>' : ''}
+          </div>
+          <span class="tiny muted">${geminiOn ? 'Active' : hasKey ? 'Check key' : 'Optional'}</span>
+        </div>
+        <div class="field">
+          <label for="gemini-key">${hasKey ? 'Replace your Gemini key' : 'Gemini API key'}</label>
+          <input id="gemini-key" class="input" type="password" data-gemini-key placeholder="AIza..." autocomplete="off" spellcheck="false">
+          <span class="hint">The key stays in this browser. It is not in the code, the repository or your progress export.</span>
+        </div>
+        <div class="row row--wrap" style="gap:8px">
+          <button class="btn btn--primary btn--sm" data-gemini-save>Save key</button>
+          <button class="btn btn--ghost btn--sm" data-gemini-test>Test key</button>
+          ${hasKey ? '<button class="btn btn--danger btn--sm" data-gemini-remove>Remove key</button>' : ''}
+        </div>
+        <div data-gemini-feedback></div>
+        <div class="callout callout--exam" style="margin:14px 0 0">
+          <span class="callout__icon">${icon('sparkles')}</span>
+          <div>
+            <h4>How to get a key</h4>
+            <ol class="tiny" style="margin:6px 0 0;padding-left:18px">
+              <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> and sign in.</li>
+              <li>Select <strong>Create API key</strong> and copy the key.</li>
+              <li>Paste it above, select <strong>Save key</strong>, then <strong>Test key</strong>.</li>
+            </ol>
+            <p class="tiny" style="margin:6px 0 0">You can also add a key during first start. Leave it empty to use the built-in tutor.</p>
+          </div>
+        </div>
         <div class="callout callout--exam" style="margin-bottom:0">
           <span class="callout__icon">${icon('shield')}</span>
-          <div><h4>Keep your key restricted</h4><p class="tiny" style="margin:4px 0 0">A hardcoded key is visible to anyone who opens the site. Restrict it to the Generative Language API and your website address, and do not reuse a key from another project. When Gemini answers, the question and lesson context are sent to Google.</p></div>
+          <div><h4>Keep your key private</h4><p class="tiny" style="margin:4px 0 0">The key is saved in this browser and sent only to Google. It is shared by all learner profiles in this browser. Anyone who uses this browser profile can use it. Do not add a key on a shared computer. Use a restricted key with a low quota. When Gemini answers, the question and lesson context are sent to Google.</p></div>
         </div>
       </section>
 
@@ -114,9 +151,10 @@ export function renderSettings() {
         <ul class="fact-list">
           <li>No REVIX account is sent to a server. Progress stays in this browser.</li>
           <li>No advertising, tracking pixels or third-party analytics.</li>
-          <li>Only a display name and year group are stored. Use a first name or nickname.</li>
+          <li>Only a display name, year group and optional Gemini key are stored. Use a first name or nickname.</li>
           <li>Exports contain everything in the profile, so store backups somewhere private.</li>
-          <li>${geminiOn ? 'Gemini is connected in src/config.js, so general tutor questions and lesson context are sent to Google Gemini. Work on active questions stays local.' : 'Tutor answers come from the local lesson content. No external AI service is connected.'}</li>
+          <li>${geminiOn ? 'Gemini is connected with a key saved in this browser. General tutor questions and lesson context are sent to Google Gemini. Work on active questions stays local.' : 'Tutor answers come from the local lesson content. No external AI service is connected.'}</li>
+          <li>Your Gemini key, if you add one, is stored in this browser only. It is not in the code, the repository or a progress export.</li>
         </ul>
       </section>
     </div>
@@ -132,6 +170,63 @@ export function bindSettings(root) {
       document.documentElement.classList.toggle('reduce-motion', Boolean(store.state.settings.reduceMotion));
       rerender();
     });
+  });
+
+  const geminiInput = root.querySelector('[data-gemini-key]');
+  const geminiFeedback = root.querySelector('[data-gemini-feedback]');
+  const showGeminiFeedback = (message, tone = '') => {
+    if (!geminiFeedback) return;
+    geminiFeedback.innerHTML = message
+      ? `<div class="feedback ${tone ? `feedback--${tone}` : ''}" style="margin-top:10px">${icon(tone === 'bad' ? 'alert' : 'check')}<p style="margin-top:4px">${esc(message)}</p></div>`
+      : '';
+  };
+  const keyValue = () => geminiInput?.value.trim() || readGeminiKey();
+
+  root.querySelector('[data-gemini-save]')?.addEventListener('click', () => {
+    const value = geminiInput?.value.trim() ?? '';
+    if (!value) { toast('Paste your Gemini key first.'); return; }
+    if (!saveGeminiKey(value)) { toast('Could not save the key in this browser.'); return; }
+    toast(looksLikeGeminiKey(value) ? 'Gemini key saved on this device.' : 'Key saved. It does not look like a usual Google key, so test it now.');
+    rerender();
+  });
+
+  root.querySelector('[data-gemini-test]')?.addEventListener('click', async () => {
+    const value = keyValue();
+    if (!value) { toast('Paste your Gemini key first.'); return; }
+    const btn = root.querySelector('[data-gemini-test]');
+    const label = btn?.innerHTML ?? 'Test key';
+    if (btn) { btn.disabled = true; btn.textContent = 'Testing…'; }
+    showGeminiFeedback('');
+    let saved = false;
+    try {
+      await verifyGeminiKey({ apiKey: value });
+      saved = saveGeminiKey(value);
+      if (saved) toast('Gemini key works and is saved on this device.');
+      else showGeminiFeedback('The key works, but this browser blocked saving it. Use Save key.', 'bad');
+    } catch (error) {
+      const message = error?.message ?? 'The key did not work.';
+      showGeminiFeedback(message, 'bad');
+      toast(esc(message));
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = label; }
+    }
+    if (saved) rerender();
+  });
+
+  root.querySelector('[data-gemini-remove]')?.addEventListener('click', () => {
+    openModal({
+      title: 'Remove the Gemini key?',
+      sub: 'The tutor will use the built-in local tutor. You can add a key again at any time.',
+      footer: '<button class="btn btn--ghost" data-cancel>Keep key</button><button class="btn btn--danger" data-confirm>Remove key</button>',
+    });
+    const modal = document.querySelector('.modal');
+    modal.querySelector('[data-cancel]').onclick = closeModal;
+    modal.querySelector('[data-confirm]').onclick = () => {
+      clearGeminiKey();
+      closeModal();
+      toast('Gemini key removed.');
+      rerender();
+    };
   });
 
   root.querySelector('[data-save-profile]')?.addEventListener('click', () => {
@@ -358,10 +453,13 @@ export function bindCurriculum(root) {
 
 /* ---------------- onboarding ---------------- */
 
-const onboard = { step: 1, name: '', year: 10, subjects: ['maths', 'biology', 'chemistry', 'physics'], accent: 'violet', error: '' };
+const onboard = {
+  step: 1, name: '', year: 10, subjects: ['maths', 'biology', 'chemistry', 'physics'],
+  accent: 'violet', error: '', key: '', keyFeedback: '',
+};
 
 export function renderOnboarding() {
-  const progressDots = [1, 2, 3].map((n) => `<span class="${onboard.step >= n ? 'is-on' : ''}"></span>`).join('');
+  const progressDots = [1, 2, 3, 4].map((n) => `<span class="${onboard.step >= n ? 'is-on' : ''}"></span>`).join('');
   const coreSubjects = SUBJECTS.filter((s) => s.library);
 
   const stepBody = () => {
@@ -386,13 +484,37 @@ export function renderOnboarding() {
         </div>
         <div class="note" style="margin-top:14px">${icon('info')}<div>Your school document lists ${SUBJECTS.length} subjects. REVIX core lessons now cover all ${coreSubjects.length} of them. These lessons are REVIX content, not your school’s scheme of work.</div></div>`;
     }
-    return `<p class="small muted">Choose a colour for your profile. More unlock as you level up.</p>
-      <div class="avatar-pick" style="margin-bottom:18px">
-        ${ACCENTS.map((a) => `<button type="button" style="background:${a.colour}" class="${onboard.accent === a.id ? 'is-active' : ''}" data-ob-accent="${a.id}" aria-label="${a.name}">${esc(onboard.name.slice(0, 1).toUpperCase() || 'R')}</button>`).join('')}
+    if (onboard.step === 3) {
+      return `<p class="small muted">Choose a colour for your profile. More unlock as you level up.</p>
+        <div class="avatar-pick" style="margin-bottom:18px">
+          ${ACCENTS.map((a) => `<button type="button" style="background:${a.colour}" class="${onboard.accent === a.id ? 'is-active' : ''}" data-ob-accent="${a.id}" aria-label="${a.name}">${esc(onboard.name.slice(0, 1).toUpperCase() || 'R')}</button>`).join('')}
+        </div>
+        <div class="card card--tint">
+          <div class="card__title" style="margin-bottom:6px">Ready, ${esc(onboard.name || 'learner')}</div>
+          <p class="small muted" style="margin:0">Year ${onboard.year} · ${onboard.subjects.length} subjects selected · ${SUBJECTS.length} subjects in your school curriculum.</p>
+        </div>`;
+    }
+    return `<p class="small muted">REVIX works without a key. The built-in tutor answers from your lessons. If you want fuller answers, connect your own Google Gemini key. This step is optional.</p>
+      <div class="callout callout--exam" style="margin:14px 0">
+        <span class="callout__icon">${icon('sparkles')}</span>
+        <div>
+          <h4>Get a key</h4>
+          <ol class="tiny" style="margin:6px 0 0;padding-left:18px">
+            <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> in a new tab.</li>
+            <li>Sign in with your Google account.</li>
+            <li>Select <strong>Create API key</strong> and copy it.</li>
+            <li>Paste it below and select <strong>Test key</strong>.</li>
+          </ol>
+        </div>
       </div>
-      <div class="card card--tint">
-        <div class="card__title" style="margin-bottom:6px">Ready, ${esc(onboard.name || 'learner')}</div>
-        <p class="small muted" style="margin:0">Year ${onboard.year} · ${onboard.subjects.length} subjects selected · ${SUBJECTS.length} subjects in your school curriculum.</p>
+      <div class="field">
+        <label for="ob-key">Gemini API key (optional)</label>
+        <input id="ob-key" class="input" type="password" data-ob-key value="${esc(onboard.key)}" placeholder="AIza..." autocomplete="off" spellcheck="false">
+        <span class="hint">The key stays in this browser. It is not in the code or the repository. Leave it empty to use the built-in tutor.</span>
+      </div>
+      <div class="row row--wrap" style="gap:8px">
+        <button type="button" class="btn btn--ghost btn--sm" data-ob-test-key>Test key</button>
+        <span class="tiny muted" data-ob-key-feedback>${esc(onboard.keyFeedback)}</span>
       </div>`;
   };
 
@@ -415,14 +537,14 @@ export function renderOnboarding() {
     </div>
     <div class="onboard__form">
       <div class="onboard__form-inner">
-        <div class="onboard__step">Step ${onboard.step} of 3</div>
-        <h2>${onboard.step === 1 ? 'Let’s set you up' : onboard.step === 2 ? 'Pick your subjects' : 'Make it yours'}</h2>
+        <div class="onboard__step">Step ${onboard.step} of 4</div>
+        <h2>${onboard.step === 1 ? 'Let’s set you up' : onboard.step === 2 ? 'Pick your subjects' : onboard.step === 3 ? 'Make it yours' : 'Connect AI tutor'}</h2>
         <div class="onboard__dots">${progressDots}</div>
         ${onboard.error ? `<p class="error-text">${esc(onboard.error)}</p>` : ''}
         ${stepBody()}
         <div class="onboard__actions">
           ${onboard.step > 1 ? '<button class="btn btn--ghost" data-ob-back>Back</button>' : ''}
-          <button class="btn btn--primary" style="flex:1" data-ob-next>${onboard.step === 3 ? 'Start learning' : 'Continue'} ${icon('arrowRight')}</button>
+          <button class="btn btn--primary" style="flex:1" data-ob-next>${onboard.step === 4 ? 'Start learning' : 'Continue'} ${icon('arrowRight')}</button>
         </div>
         <p class="hint" style="margin-top:14px">You can change all of this later in Settings.</p>
       </div>
@@ -433,6 +555,12 @@ export function renderOnboarding() {
 export function bindOnboarding(root) {
   const nameField = root.querySelector('[data-ob-name]');
   nameField?.addEventListener('input', () => { onboard.name = nameField.value; });
+
+  const keyField = root.querySelector('[data-ob-key]');
+  keyField?.addEventListener('input', () => {
+    onboard.key = keyField.value;
+    onboard.keyFeedback = '';
+  });
 
   root.querySelectorAll('[data-ob-year]').forEach((btn) => btn.addEventListener('click', () => {
     onboard.year = Number(btn.dataset.obYear);
@@ -449,6 +577,32 @@ export function bindOnboarding(root) {
     onboard.accent = btn.dataset.obAccent;
     rerender();
   }));
+
+  root.querySelector('[data-ob-test-key]')?.addEventListener('click', async () => {
+    const field = root.querySelector('[data-ob-key]');
+    const value = field?.value.trim() ?? '';
+    const feedback = root.querySelector('[data-ob-key-feedback]');
+    const btn = root.querySelector('[data-ob-test-key]');
+    if (!value) {
+      onboard.keyFeedback = 'Paste a key first.';
+      if (feedback) feedback.textContent = onboard.keyFeedback;
+      return;
+    }
+    const label = btn?.innerHTML ?? 'Test key';
+    if (btn) { btn.disabled = true; btn.textContent = 'Testing…'; }
+    if (feedback) feedback.textContent = '';
+    try {
+      await verifyGeminiKey({ apiKey: value });
+      onboard.key = value;
+      onboard.keyFeedback = 'The key works.';
+      if (feedback) feedback.textContent = onboard.keyFeedback;
+    } catch (error) {
+      onboard.keyFeedback = error?.message ?? 'The key did not work.';
+      if (feedback) feedback.textContent = onboard.keyFeedback;
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerHTML = label; }
+    }
+  });
 
   root.querySelector('[data-ob-back]')?.addEventListener('click', () => {
     onboard.step = Math.max(1, onboard.step - 1);
@@ -468,11 +622,17 @@ export function bindOnboarding(root) {
       rerender();
       return;
     }
-    if (onboard.step < 3) {
+    if (onboard.step < 4) {
       onboard.step += 1;
       onboard.error = '';
       rerender();
       return;
+    }
+    const keyInput = root.querySelector('[data-ob-key]');
+    const key = keyInput?.value.trim() ?? onboard.key.trim();
+    if (key) {
+      if (saveGeminiKey(key)) toast(geminiConfigured(key) ? 'Gemini key saved on this device.' : 'Key saved. Test it in Settings.');
+      else toast('Could not save the key in this browser. You can add it later in Settings.');
     }
     createProfile({
       name: onboard.name,
@@ -481,6 +641,8 @@ export function bindOnboarding(root) {
       subjects: onboard.subjects,
     });
     onboard.step = 1;
+    onboard.key = '';
+    onboard.keyFeedback = '';
     location.hash = '#/dashboard';
     document.dispatchEvent(new CustomEvent('revix:boot'));
   });

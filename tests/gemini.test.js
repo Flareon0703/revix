@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  geminiConfigured, geminiTutorReply, buildLessonContext, buildGeminiRequest,
+  geminiConfigured, geminiTutorReply, buildLessonContext, buildGeminiRequest, verifyGeminiKey,
 } from '../src/engines/gemini.js';
 import { LIBRARY_TOPICS } from '../src/curriculum.js';
 
 const photosynthesis = LIBRARY_TOPICS.find((t) => t.id === 'bio-photosynthesis');
 
 describe('Gemini tutor connection', () => {
-  test('reports whether the hardcoded key is set', () => {
+  test('reports whether a key is set', () => {
     expect(geminiConfigured('')).toBe(false);
     expect(geminiConfigured('   ')).toBe(false);
     expect(geminiConfigured('YOUR_KEY_HERE')).toBe(false);
@@ -57,6 +57,35 @@ describe('Gemini tutor connection', () => {
     expect(reply.text).toBe('Light intensity is a limiting factor.');
     expect(reply.cite).toContain('Google Gemini');
     expect(JSON.parse(captured.init.body).contents[0].parts[0].text).toBe('What limits photosynthesis?');
+  });
+
+  test('verifies a key with a small request', async () => {
+    let captured = null;
+    const fetchMock = async (url, init) => {
+      captured = { url, init };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: 'OK' }] } }] }),
+      };
+    };
+    const result = await verifyGeminiKey({ apiKey: 'test-key', fetchImpl: fetchMock });
+    expect(result.ok).toBe(true);
+    expect(captured.init.headers['x-goog-api-key']).toBe('test-key');
+    const body = JSON.parse(captured.init.body);
+    expect(body.contents[0].parts[0].text).toContain('OK');
+    expect(body.generationConfig.thinkingConfig.thinkingBudget).toBe(0);
+    expect(body.generationConfig.maxOutputTokens).toBeGreaterThanOrEqual(16);
+  });
+
+  test('rejects a missing or invalid key during verification', async () => {
+    await expect(verifyGeminiKey({ apiKey: '' })).rejects.toThrow('Enter a Gemini API key');
+    const failing = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: { message: 'API key not valid' } }),
+    });
+    await expect(verifyGeminiKey({ apiKey: 'bad-key', fetchImpl: failing })).rejects.toThrow('HTTP 400');
   });
 
   test('does not give away an active question in the system prompt', () => {
