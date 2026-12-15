@@ -27,9 +27,9 @@ describe('Gemini tutor connection', () => {
       message: 'Explain limiting factors',
       topic: photosynthesis,
       apiKey: 'test-key',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
     });
-    expect(url).toContain('/models/gemini-2.5-flash:generateContent');
+    expect(url).toContain('/models/gemini-3.5-flash-lite:generateContent');
     expect(init.headers['x-goog-api-key']).toBe('test-key');
     expect(url).not.toContain('test-key');
     const body = JSON.parse(init.body);
@@ -71,11 +71,13 @@ describe('Gemini tutor connection', () => {
     };
     const result = await verifyGeminiKey({ apiKey: 'test-key', fetchImpl: fetchMock });
     expect(result.ok).toBe(true);
+    expect(captured.url).toContain('/models/gemini-3.5-flash-lite:generateContent');
     expect(captured.init.headers['x-goog-api-key']).toBe('test-key');
     const body = JSON.parse(captured.init.body);
     expect(body.contents[0].parts[0].text).toContain('OK');
-    expect(body.generationConfig.thinkingConfig.thinkingBudget).toBe(0);
-    expect(body.generationConfig.maxOutputTokens).toBeGreaterThanOrEqual(16);
+    expect(body.generationConfig.thinkingConfig).toBeUndefined();
+    expect(body.generationConfig.temperature).toBeUndefined();
+    expect(body.generationConfig.maxOutputTokens).toBeGreaterThanOrEqual(64);
   });
 
   test('rejects a missing or invalid key during verification', async () => {

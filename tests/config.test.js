@@ -6,7 +6,7 @@ describe('configuration', () => {
     expect('GEMINI_API_KEY' in config).toBe(false);
   });
 
-  test('sets the Gemini model', () => {
-    expect(config.GEMINI_MODEL).toMatch(/^gemini-/);
+  test('sets the current Gemini model', () => {
+    expect(config.GEMINI_MODEL).toBe('gemini-3.5-flash-lite');
   });
 });

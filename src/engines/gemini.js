@@ -101,7 +101,7 @@ ${context}`;
 function buildGenerateRequest({ apiKey = '', model = GEMINI_MODEL, body }) {
   const key = String(apiKey ?? '').trim();
   if (!geminiConfigured(key)) throw new Error('Gemini API key is not set. Add your key in Settings.');
-  const chosenModel = String(model || 'gemini-2.5-flash').trim();
+  const chosenModel = String(model || GEMINI_MODEL).trim();
   return {
     url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(chosenModel)}:generateContent`,
     init: {
@@ -122,7 +122,7 @@ export function buildGeminiRequest({ message, topic, activeQuestion = null, apiK
     body: {
       systemInstruction: { parts: [{ text: buildTutorSystemPrompt({ topic, activeQuestion }) }] },
       contents: [{ role: 'user', parts: [{ text: String(message ?? '') }] }],
-      generationConfig: { temperature: 0.25, maxOutputTokens: 512 },
+      generationConfig: { maxOutputTokens: 512 },
     },
   });
 }
@@ -197,11 +197,7 @@ export async function verifyGeminiKey({
     model,
     body: {
       contents: [{ role: 'user', parts: [{ text: 'Reply with the single word OK.' }] }],
-      generationConfig: {
-        temperature: 0,
-        maxOutputTokens: 16,
-        thinkingConfig: { thinkingBudget: 0 },
-      },
+      generationConfig: { maxOutputTokens: 64 },
     },
   });
   const data = await requestGemini({ url, init, fetchImpl, timeoutMs });

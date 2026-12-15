@@ -44,7 +44,7 @@ To use Gemini:
 4. Select **Create API key** and copy the key.
 5. Paste the key in the app, select **Save key**, then select **Test key**.
 
-The key is stored in this browser only, as plain text in the browser's local storage. It is not encrypted. It is not in the source code, the repository or a progress export. The model is set in `src/config.js` with `GEMINI_MODEL`.
+The key is stored in this browser only, as plain text in the browser's local storage. It is not encrypted. It is not in the source code, the repository or a progress export. The model is set in `src/config.js` with `GEMINI_MODEL`. The default is `gemini-3.5-flash-lite`.
 
 When a key is saved, general tutor questions go to Gemini with the open lesson as context when no question is active. Hints, quizzes and all help with an active question stay local. If Gemini fails, the built-in tutor answers instead. Remove the key in Settings to return to the built-in tutor.
 

@@ -7,4 +7,4 @@
  * GEMINI_MODEL sets the model used when a key is connected.
  */
 
-export const GEMINI_MODEL = 'gemini-2.5-flash';
+export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
