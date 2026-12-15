@@ -145,6 +145,7 @@ export function tutorReply({ message = '', topic = null, activeQuestion = null, 
     return {
       text: 'Ask me about anything in this topic. I can explain an idea, give an example, hint at a question, or explain an exam command word.',
       chips: ['Explain this simply', 'Give me an example', 'What does “explain” mean?'],
+      localOnly: true,
     };
   }
 
@@ -152,6 +153,7 @@ export function tutorReply({ message = '', topic = null, activeQuestion = null, 
     return {
       text: 'Open a topic first, then I can teach from that lesson. I do not have a general knowledge base: my answers come from the REVIX curriculum.',
       chips: ['What should I learn next?'],
+      localOnly: true,
     };
   }
 
@@ -159,6 +161,7 @@ export function tutorReply({ message = '', topic = null, activeQuestion = null, 
     return {
       text: `“${topic.title}” is in your curriculum map, but your school upload did not include its lesson content. I will not invent it.\n\nYou can add your own notes to the topic, or import the topic and objectives from your school document.`,
       chips: ['What should I learn next?'],
+      localOnly: true,
     };
   }
 
@@ -169,6 +172,7 @@ export function tutorReply({ message = '', topic = null, activeQuestion = null, 
     return {
       text: `“${command[0].toUpperCase()}${command.slice(1)}” asks you to ${COMMAND_WORDS[command].replace(/^[A-Z]/, (c) => c.toLowerCase())}\n\nIn this topic, an ${command} question would be marked on the ideas in the mark scheme, not on perfect wording.`,
       chips: ['Give me an example question', 'How do I improve my answers?'],
+      localOnly: true,
     };
   }
 
@@ -178,15 +182,17 @@ export function tutorReply({ message = '', topic = null, activeQuestion = null, 
       text: `Hello. Let's work on ${topic.title}.\n\nStart with this idea: ${sentenceSplit(sectionText(section))[0] ?? 'read the first section, then test yourself.'}\n\nWhat would you like to understand better?`,
       chips: ['Explain this simply', 'Give me an example', 'Quiz me'],
       cite: cite(section),
+      localOnly: true,
     };
   }
 
   // Refuse to give away the answer to the active question.
-  if (/(give|tell|show).*(answer|solution)|just the answer|what is the answer/.test(low) && activeQuestion) {
+  if (/(give|tell|show).*(answer|solution)|just the answer|what is the answer|solve (it|this)|do (it|this) for me|complete (it|this) for me|write (it|this) for me/.test(low) && activeQuestion) {
     return {
       text: `I will not give you the answer to a question you are working on. That would take the learning away.\n\nHere is a hint: ${activeQuestion.hint ?? 'underline the command word and the key subject terms, then ask what the question wants you to do with them.'}\n\nWhat is your first step?`,
       chips: ['Give me a hint', 'Explain the command word'],
       cite: 'Tutor policy: hints, not answers',
+      localOnly: true,
     };
   }
 
@@ -196,6 +202,7 @@ export function tutorReply({ message = '', topic = null, activeQuestion = null, 
       text: `Type your answer to the question and I will mark it against the mark scheme. I will show which points you hit and which are missing, not just a score.`,
       chips: ['Give me a hint'],
       cite: cite(topic.sections.find((s) => s.id === activeQuestion.section)),
+      localOnly: true,
     };
   }
 
@@ -205,6 +212,7 @@ export function tutorReply({ message = '', topic = null, activeQuestion = null, 
         text: `Here is a hint, not the answer:\n\n${activeQuestion.hint ?? 'Break the question into the command word, the topic and the number of marks.'}\n\nLook at the lesson section “${topic.sections.find((s) => s.id === activeQuestion.section)?.title ?? topic.sections[0].title}” and try the first step.`,
         chips: ['Explain this simply', 'Quiz me'],
         cite: cite(topic.sections.find((s) => s.id === activeQuestion.section)),
+        localOnly: true,
       };
     }
     const section = relevantSection(topic, text);
@@ -212,6 +220,7 @@ export function tutorReply({ message = '', topic = null, activeQuestion = null, 
       text: `A useful hint for ${topic.title}: focus on the cause-and-effect chain. ${firstIdeas(topic, 1)[0] ?? ''}\n\nTell me which part is confusing and I will break it down.`,
       chips: ['Explain this simply', 'Give me an example'],
       cite: cite(section),
+      localOnly: true,
     };
   }
 
@@ -221,12 +230,14 @@ export function tutorReply({ message = '', topic = null, activeQuestion = null, 
       return {
         text: 'This topic does not have a quick question yet. Open the Skills Check to practise the full set.',
         chips: ['Explain this simply'],
+        localOnly: true,
       };
     }
     return {
       text: `Try this one. No notes.\n\n${quizPrompt(question)}`,
       quiz: question,
       chips: ['Give me a hint', 'Explain this simply'],
+      localOnly: true,
     };
   }
 

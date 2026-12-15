@@ -1,0 +1,89 @@
+import { describe, expect, test } from 'bun:test';
+import {
+  geminiConfigured, geminiTutorReply, buildLessonContext, buildGeminiRequest,
+} from '../src/engines/gemini.js';
+import { LIBRARY_TOPICS } from '../src/curriculum.js';
+
+const photosynthesis = LIBRARY_TOPICS.find((t) => t.id === 'bio-photosynthesis');
+
+describe('Gemini tutor connection', () => {
+  test('reports whether the hardcoded key is set', () => {
+    expect(geminiConfigured('')).toBe(false);
+    expect(geminiConfigured('   ')).toBe(false);
+    expect(geminiConfigured('YOUR_KEY_HERE')).toBe(false);
+    expect(geminiConfigured('YOUR_GEMINI_API_KEY')).toBe(false);
+    expect(geminiConfigured('test-key')).toBe(true);
+  });
+
+  test('builds lesson context from the open topic only', () => {
+    const context = buildLessonContext(photosynthesis);
+    expect(context).toContain('Photosynthesis');
+    expect(context).toContain('Chlorophyll');
+    expect(context).not.toContain('Pythagoras');
+  });
+
+  test('sends the key in a header and grounds the system instruction', () => {
+    const { url, init } = buildGeminiRequest({
+      message: 'Explain limiting factors',
+      topic: photosynthesis,
+      apiKey: 'test-key',
+      model: 'gemini-2.5-flash',
+    });
+    expect(url).toContain('/models/gemini-2.5-flash:generateContent');
+    expect(init.headers['x-goog-api-key']).toBe('test-key');
+    expect(url).not.toContain('test-key');
+    const body = JSON.parse(init.body);
+    expect(body.systemInstruction.parts[0].text).toContain('Photosynthesis');
+    expect(body.systemInstruction.parts[0].text).toContain('Answer only from the lesson context');
+    expect(body.contents[0].parts[0].text).toBe('Explain limiting factors');
+  });
+
+  test('marks a successful reply and cites Gemini', async () => {
+    let captured = null;
+    const fetchMock = async (url, init) => {
+      captured = { url, init };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ candidates: [{ content: { parts: [{ text: 'Light intensity is a limiting factor.' }] } }] }),
+      };
+    };
+    const reply = await geminiTutorReply({
+      message: 'What limits photosynthesis?',
+      topic: photosynthesis,
+      apiKey: 'test-key',
+      fetchImpl: fetchMock,
+    });
+    expect(reply.text).toBe('Light intensity is a limiting factor.');
+    expect(reply.cite).toContain('Google Gemini');
+    expect(JSON.parse(captured.init.body).contents[0].parts[0].text).toBe('What limits photosynthesis?');
+  });
+
+  test('does not give away an active question in the system prompt', () => {
+    const question = photosynthesis.skillsCheck[0];
+    const { init } = buildGeminiRequest({
+      message: 'help',
+      topic: photosynthesis,
+      activeQuestion: question,
+      apiKey: 'test-key',
+    });
+    const system = JSON.parse(init.body).systemInstruction.parts[0].text;
+    expect(system).toContain('Do NOT give the final answer');
+    if (question.model) expect(system).not.toContain(question.model);
+  });
+
+  test('throws a clear error when the key is missing or the request fails', async () => {
+    await expect(geminiTutorReply({ message: 'hi', topic: photosynthesis, apiKey: '' }))
+      .rejects.toThrow('not set');
+    await expect(geminiTutorReply({ message: 'hi', topic: photosynthesis, apiKey: 'YOUR_KEY_HERE' }))
+      .rejects.toThrow('not set');
+    const failing = async () => ({
+      ok: false,
+      status: 403,
+      json: async () => ({ error: { message: 'API key not valid' } }),
+    });
+    await expect(geminiTutorReply({
+      message: 'hi', topic: photosynthesis, apiKey: 'bad-key', fetchImpl: failing,
+    })).rejects.toThrow('HTTP 403');
+  });
+});

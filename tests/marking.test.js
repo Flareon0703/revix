@@ -230,4 +230,10 @@ describe('marking: negation and word forms', () => {
     const r = markQuestion(transport, 'Water moves into the cell.');
     expect(r.awarded).toBe(1);
   });
+
+  test('accented and unaccented language answers are equivalent', () => {
+    expect(normalise('École française')).toBe('ecole francaise');
+    expect(markQuestion({ id: 'fr', type: 'gap', accepts: ['sœurs'], marks: 1 }, 'soeurs').correct).toBe(true);
+    expect(markQuestion({ id: 'de', type: 'gap', accepts: ['Straße'], marks: 1 }, 'strasse').correct).toBe(true);
+  });
 });

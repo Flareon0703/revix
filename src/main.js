@@ -12,7 +12,8 @@ import {
 import { levelInfo, dayKey } from './engines/progress.js';
 import { recommendNext } from './engines/recommend.js';
 import { markQuestion } from './engines/marking.js';
-import { tutorReply } from './engines/tutor.js';
+import { geminiConfigured } from './engines/gemini.js';
+import { planTutorReply, resolveTutorReply } from './engines/tutor-service.js';
 import { isDue } from './engines/srs.js';
 
 import { render as dashboardView, bind as dashboardBind } from './views/dashboard.js';
@@ -46,6 +47,7 @@ let lastPath = null;
 let tutorOpen = false;
 let tutorContext = { topicId: null, question: null };
 let tutorQuiz = null;
+let tutorBusy = false;
 
 /* ---------------- routing ---------------- */
 
@@ -310,16 +312,17 @@ function renderTutorPanel() {
       ${!messages.length ? `<div class="tutor-msg tutor-msg--bot">Hi. I’m your REVIX tutor. I can explain an idea, give an example, break down a method or quiz you on ${topic ? `“${esc(topic.title)}”` : 'a topic you open'}.
 <span class="cite">I work from your lesson content. I do not invent facts or give away answers.</span></div>` : ''}
       ${messages.map((m) => `<div class="tutor-msg tutor-msg--${m.role === 'user' ? 'user' : 'bot'}">${esc(m.text)}${m.cite ? `<span class="cite">${esc(m.cite)}</span>` : ''}</div>`).join('')}
+      ${tutorBusy ? '<div class="tutor-msg tutor-msg--bot">Thinking…</div>' : ''}
       ${tutorQuiz ? tutorQuizHtml(tutorQuiz) : ''}
     </div>
     <div class="tutor-chips">
-      ${suggestions.map((s) => `<button data-chip="${esc(s)}">${esc(s)}</button>`).join('')}
+      ${suggestions.map((s) => `<button data-chip="${esc(s)}" ${tutorBusy ? 'disabled' : ''}>${esc(s)}</button>`).join('')}
     </div>
     <form class="tutor-form" id="tutor-form">
-      <input id="tutor-input" class="input" placeholder="Ask about this topic…" autocomplete="off" aria-label="Message the tutor">
-      <button type="submit" aria-label="Send message">${icon('send')}</button>
+      <input id="tutor-input" class="input" placeholder="Ask about this topic…" autocomplete="off" aria-label="Message the tutor" ${tutorBusy ? 'disabled' : ''}>
+      <button type="submit" aria-label="Send message" ${tutorBusy ? 'disabled' : ''}>${icon('send')}</button>
     </form>
-    <div class="tutor-note">Built-in tutor · answers from your REVIX lessons</div>`;
+    <div class="tutor-note">${geminiConfigured() ? 'Gemini connected · grounded in this lesson · local for hints and quizzes' : 'Built-in tutor · answers from your REVIX lessons'}</div>`;
 
   panel.querySelector('#tutor-close').addEventListener('click', closeTutor);
   panel.querySelector('#tutor-form').addEventListener('submit', (event) => {
@@ -368,12 +371,23 @@ function tutorQuizHtml(state) {
   </div>`;
 }
 
-function sendTutorMessage(raw, topic) {
+async function sendTutorMessage(raw, topic) {
   const text = String(raw ?? '').trim();
-  if (!text) return;
+  if (!text || tutorBusy) return;
   pushTutor('user', text);
+  const activeQuestion = tutorContext.question;
   const recommendations = recommendNext(store.state, allTopics(store.state), { limit: 2 });
-  const reply = tutorReply({ message: text, topic, activeQuestion: tutorContext.question, recommendations });
+  const plan = planTutorReply({ message: text, topic, activeQuestion, recommendations });
+  if (plan.useGemini) {
+    tutorBusy = true;
+    renderTutorPanel();
+  }
+  let reply;
+  try {
+    reply = await resolveTutorReply({ message: text, topic, activeQuestion, plan });
+  } finally {
+    tutorBusy = false;
+  }
   pushTutor('bot', reply.text, { cite: reply.cite ?? null });
   tutorQuiz = reply.quiz ? { question: reply.quiz, answered: false, result: null } : null;
   renderTutorPanel();

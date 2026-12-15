@@ -1,0 +1,348 @@
+/** French: family and relationships; town, directions and holidays. */
+
+import { makeTopics } from './factory.js';
+
+export const frenchTopics = makeTopics([
+  {
+    id: 'fr-family',
+    subject: 'french',
+    title: 'Family and relationships',
+    subtitle: 'Describing people, opinions and present-tense verbs',
+    year: 10,
+    tier: 'GCSE French',
+    minutes: 30,
+    difficulty: 2,
+    objectives: [
+      'Describe family members and relationships in French',
+      'Use possessive adjectives and adjective agreement correctly',
+      'Give opinions with reasons using connectors such as parce que and cependant',
+      'Use the present tense of regular -er verbs, avoir and être',
+    ],
+    keyTerms: [
+      ['mon / ma / mes', 'My (masculine singular / feminine singular / plural)'],
+      ['je m’entends bien avec', 'I get on well with'],
+      ['je me dispute avec', 'I argue with'],
+      ['cependant', 'However'],
+    ],
+    keyFacts: [
+      'Possessive adjectives agree with the noun that follows, not with the owner: mon père, ma mère, mes parents.',
+      'To say “I have”, use j’ai. To say “I am”, use je suis.',
+      'Opinions become stronger answers when they include a reason after parce que or car.',
+      'Adjectives usually agree in gender and number with the person or thing they describe.',
+    ],
+    misconceptions: [
+      'Using “ma père”. Père is masculine, so it must be “mon père”.',
+      'Adding -e to every adjective. Feminine endings depend on the adjective, and some are irregular.',
+      'Assuming “je suis” and “j’ai” mean the same. One describes what you are; the other describes what you have.',
+    ],
+    summary: [
+      'Describe family members with the correct possessive adjective.',
+      'Make adjectives agree with the person described.',
+      'Give opinions and support them with a reason.',
+      'Use present-tense verb forms accurately, especially avoir and être.',
+    ],
+    sections: [
+      {
+        title: 'Family members and possessives',
+        text: '<p>Start by naming the people in your family. In French, the possessive adjective depends on the noun that follows it.</p>',
+        list: [
+          'mon père, ma mère, mes parents',
+          'mon frère, ma sœur, mes frères et sœurs',
+          'mon grand-père, ma grand-mère, mes grands-parents',
+          'mon oncle, ma tante, mes cousins et cousines',
+        ],
+        terms: [
+          ['mon / ma / mes', 'my (masculine singular / feminine singular / plural)'],
+          ['ton / ta / tes', 'your (informal singular)'],
+          ['son / sa / ses', 'his or her (singular / plural)'],
+        ],
+        callout: { tone: 'tip', title: 'Watch the noun, not the owner', html: '<p>Use <strong>mon</strong> for a masculine noun, <strong>ma</strong> for a feminine noun and <strong>mes</strong> for a plural noun. “Mes parents” means my parents, whoever is speaking.</p>' },
+        check: {
+          type: 'gap',
+          prompt: 'Complete the sentence in French: J’ai deux ______ (sisters) et un frère.',
+          accepts: ['soeurs', 'sœurs'],
+          explain: 'Sisters is “sœurs” (often written “soeurs”). The marker accepts both spellings.',
+          hint: 'The word for sister is sœur. Make it plural.',
+        },
+      },
+      {
+        title: 'Describing people',
+        text: '<p>Describe appearance and personality with <strong>être</strong> (to be) and <strong>avoir</strong> (to have). Most adjectives add -e in the feminine form and -s in the plural.</p>',
+        list: [
+          'Il est grand et sympathique. Elle est grande et sympathique.',
+          'Il a les cheveux courts. Elle a les cheveux longs.',
+          'Ils sont travailleurs. Elles sont travailleuses.',
+          'J’ai les yeux bleus. Ma sœur a les yeux verts.',
+        ],
+        callout: { tone: 'misconception', title: 'Adjective agreement', html: '<p>Adjectives must match the person described. “Elle est petit” is wrong; use “Elle est petite”. Some adjectives ending in -e do not change in the feminine form: “Il est aimable”, “Elle est aimable”.</p>' },
+        check: {
+          type: 'mcq',
+          prompt: 'Choose the correct sentence to describe a girl who is small and kind.',
+          options: ['Elle est petit et gentil.', 'Elle est petite et gentille.', 'Elle est petites et gentilles.', 'Il est petite et gentille.'],
+          answer: 1,
+          explain: 'The subject is feminine singular, so the adjectives take feminine endings: petite and gentille.',
+          hint: 'The subject “elle” is feminine singular.',
+        },
+      },
+      {
+        title: 'Relationships and opinions',
+        text: '<p>Give a clear opinion, then support it with a reason. Examiners reward varied opinions and linking words.</p>',
+        list: [
+          'Je m’entends bien avec mon frère parce qu’il est drôle.',
+          'Je me dispute parfois avec ma sœur, mais nous nous réconcilions vite.',
+          'Mes parents sont stricts, cependant ils sont justes.',
+          'Je préfère passer du temps avec mes amis car nous nous amusons bien.',
+        ],
+        terms: [
+          ['parce que / car', 'because'],
+          ['cependant / mais', 'however / but'],
+          ['s’entendre bien avec', 'to get on well with'],
+          ['se disputer avec', 'to argue with'],
+        ],
+        callout: { tone: 'exam', title: 'Opinion plus reason', html: '<p>For a speaking or writing question about relationships, use this pattern: opinion + person + reason. Add a second opinion with <strong>cependant</strong> to show range.</p>' },
+        check: {
+          type: 'short',
+          marks: 2,
+          prompt: 'Write one French sentence giving an opinion about a family member and a reason for it.',
+          points: [
+            ['Gives an opinion or relationship phrase', 'je m’entends bien', "je m'entends bien", 'je me dispute', 'je préfère', 'j’aime', "j'aime", 'je ne supporte pas', 'je trouve'],
+            ['Gives a reason with a linking word', 'parce que', "parce qu'", 'parce qu’', 'car', 'puisque', 'cependant', 'mais'],
+          ],
+          model: 'Je m’entends bien avec ma sœur parce qu’elle est gentille et drôle.',
+          explain: 'Two marks: one for a clear opinion or relationship, one for a reason that supports it.',
+          hint: 'Use “Je m’entends bien avec…” followed by “parce qu’il/elle est…”.',
+        },
+      },
+      {
+        title: 'Present tense: -er verbs, avoir and être',
+        text: '<p>Regular <strong>-er</strong> verbs drop -er and add the correct ending: -e, -es, -e, -ons, -ez, -ent. Two high-frequency verbs are irregular and must be learned.</p>',
+        list: [
+          'Je parle, tu parles, il/elle parle, nous parlons, vous parlez, ils/elles parlent.',
+          'J’ai, tu as, il/elle a, nous avons, vous avez, ils/elles ont.',
+          'Je suis, tu es, il/elle est, nous sommes, vous êtes, ils/elles sont.',
+        ],
+        formula: { label: 'Regular -er verb endings', body: 'je -e &nbsp;·&nbsp; tu -es &nbsp;·&nbsp; il/elle -e &nbsp;·&nbsp; nous -ons &nbsp;·&nbsp; vous -ez &nbsp;·&nbsp; ils/elles -ent', note: 'The ending -ent is silent.' },
+        callout: { tone: 'memory', title: 'Two verbs to own', html: '<p><strong>Avoir</strong> and <strong>être</strong> appear in almost every answer. Learn them as whole forms instead of translating word by word.</p>' },
+        check: {
+          type: 'gap',
+          prompt: 'Complete the sentence: Je ______ (to have) une grande famille.',
+          accepts: ['ai'],
+          explain: 'The first-person singular form of avoir is “j’ai” or “je ai” before a vowel. Here the gap is “ai”.',
+          hint: 'Think of “j’ai”.',
+        },
+      },
+    ],
+    flashcards: [
+      ['What is the French for “my sister”?', 'Ma sœur', 'Family'],
+      ['When do you use “mon” instead of “ma”?', 'Before a masculine singular noun', 'Grammar'],
+      ['Translate: Je m’entends bien avec mon frère.', 'I get on well with my brother', 'Relationships'],
+      ['Translate: parce que', 'Because', 'Connectors'],
+      ['What is the “nous” form of parler?', 'Nous parlons', 'Present tense'],
+      ['How do you say “I have”?', 'J’ai', 'Avoir'],
+    ],
+    skillsCheck: [
+      { type: 'gap', section: 1, objective: 1, prompt: 'Complete the sentence: Voici ______ mère. (my mother)', accepts: ['ma'], explain: 'Mère is feminine singular, so use “ma”.', hint: 'Mère is feminine.' },
+      { type: 'mcq', section: 2, objective: 2, prompt: 'Choose the correct description of a female cousin who is tall and funny.', options: ['Ma cousine est grand et drôle.', 'Ma cousine est grande et drôle.', 'Ma cousine est grandes et drôles.', 'Mon cousine est grande et drôle.'], answer: 1, explain: 'Cousine is feminine singular, so “grand” becomes “grande”. “Drôle” already ends in -e and does not change.', objectives: [2] },
+      { type: 'mcq', section: 3, objective: 3, prompt: 'Which linking word means “because”?', options: ['cependant', 'parce que', 'mais', 'souvent'], answer: 1, explain: '“Parce que” means because. “Cependant” means however and “mais” means but.', objectives: [3] },
+      { type: 'gap', section: 4, objective: 4, prompt: 'Complete the sentence: Nous ______ (to have) deux chats.', accepts: ['avons'], explain: 'The “nous” form of avoir is “avons”: nous avons.', hint: 'Use the nous form of avoir.', objectives: [4] },
+      { type: 'short', section: 3, objective: 3, marks: 2, prompt: 'Write one French sentence giving an opinion about a family member or friend and a reason for it.', points: [
+        ['Gives an opinion or relationship phrase', 'je m’entends bien', "je m'entends bien", 'je me dispute', 'je préfère', 'j’aime', "j'aime", 'je ne supporte pas', 'je trouve', 'il est', 'elle est'],
+        ['Gives a reason with a linking word', 'parce que', "parce qu'", 'parce qu’', 'car', 'puisque', 'cependant', 'mais'],
+      ], model: 'Je me dispute parfois avec ma sœur parce qu’elle prend mes affaires.', explain: 'One mark for an opinion or relationship, one for a supporting reason.', objectives: [3] },
+      { type: 'mcq', section: 4, objective: 4, prompt: 'Which sentence uses the present tense correctly?', options: ['Je suis une grande famille.', 'J’ai une grande famille.', 'Je ai suis une grande famille.', 'J’as une grande famille.'], answer: 1, explain: 'To say “I have”, use “j’ai”. “Je suis” means “I am”.', objectives: [4] },
+    ],
+    exam: [
+      {
+        type: 'short', command: 'Describe', marks: 4, section: 2, objective: [1, 2],
+        prompt: 'Describe two people in your family. Write two sentences in French, including one detail about appearance or personality for each person.',
+        points: [
+          ['Names or identifies a family member', 'mon père', 'ma mère', 'mon frère', 'ma sœur', 'mes parents', 'ma famille', 'mon cousin', 'ma cousine'],
+          ['Describes one person with an adjective', 'grand', 'grande', 'petit', 'petite', 'sympathique', 'gentil', 'gentille', 'drôle', 'travailleur', 'travailleuse', 'intelligent', 'intelligente', 'strict', 'stricte'],
+          ['Names a second family member or uses a plural', 'et', 'aussi', 'mon frère', 'ma sœur', 'mes parents', 'mon père', 'ma mère', 'ma cousine', 'mon cousin'],
+          ['Uses a correct present-tense verb', 'est', 'sont', 'a', 'ont', 'ai', 'avons'],
+        ],
+        model: 'Mon père est grand et travailleur. Ma sœur est petite, mais elle est très drôle et gentille.',
+        guide: 'Use one sentence for each person: name + est + adjective(s). Check adjective agreement.',
+        explain: 'Four marks: two family members, descriptions, and correct present-tense forms.'
+      },
+      {
+        type: 'short', command: 'Explain', marks: 3, section: 3, objective: [3, 4],
+        prompt: 'You are writing about a family relationship. Write a short French paragraph (two or three sentences) giving your opinion, a reason and one contrast.',
+        points: [
+          ['Gives a clear opinion or relationship', 'je m’entends bien', "je m'entends bien", 'je me dispute', 'je préfère', 'j’aime', "j'aime", 'je ne supporte pas', 'je trouve'],
+          ['Supports it with a reason using a connector', 'parce que', "parce qu'", 'parce qu’', 'car', 'puisque'],
+          ['Adds a contrast or second point', 'cependant', 'mais', 'par contre', 'aussi', 'et'],
+        ],
+        model: 'Je m’entends bien avec mon frère parce qu’il est drôle. Cependant, nous nous disputons parfois parce qu’il prend mon ordinateur.',
+        guide: 'Use opinion + reason, then add “cependant” or “mais” for a second idea.',
+        explain: 'Three marks: opinion, supported reason and a second contrasting point.'
+      },
+    ],
+  },
+  {
+    id: 'fr-town-travel',
+    subject: 'french',
+    title: 'Town, directions and holidays',
+    subtitle: 'Local area, getting around, accommodation and near-future plans',
+    year: 11,
+    tier: 'GCSE French',
+    minutes: 30,
+    difficulty: 2,
+    objectives: [
+      'Describe places in a town with il y a and il n’y a pas',
+      'Ask for and give directions using the imperative',
+      'Talk about transport and holiday accommodation',
+      'Use the near future to describe holiday plans',
+    ],
+    keyTerms: [
+      ['il y a', 'there is / there are'],
+      ['il n’y a pas de', 'there is not / there are not any'],
+      ['tout droit', 'straight ahead'],
+      ['je vais + infinitive', 'I am going to (do something)'],
+    ],
+    keyFacts: [
+      'Use “il y a” for there is or there are; the form does not change for plural.',
+      'After a negative, “un”, “une” and “des” usually become “de”: il n’y a pas de cinéma.',
+      'Directions often use the imperative: tournez à gauche, prenez la première rue.',
+      'The near future is formed with the present tense of aller plus an infinitive: je vais visiter.',
+    ],
+    misconceptions: [
+      'Saying “il y a des” after a negative. Use “il n’y a pas de”.',
+      'Using “à gauche” when you mean “turn left”. Give the command form “tournez à gauche”.',
+      'Putting the infinitive after “je vais” in its conjugated form. Use “je vais visiter”, not “je vais visite”.',
+    ],
+    summary: [
+      'Describe your town using il y a and a range of places.',
+      'Give clear directions with the imperative and landmarks.',
+      'Name transport and types of accommodation.',
+      'Use aller + infinitive to talk about future plans.',
+    ],
+    sections: [
+      {
+        title: 'In town',
+        text: '<p>Use <strong>il y a</strong> to say what there is in your town. Use <strong>il n’y a pas de</strong> to say what there is not.</p>',
+        list: [
+          'Dans ma ville, il y a un centre commercial et une piscine.',
+          'Il y a aussi un parc, une bibliothèque et des restaurants.',
+          'Il n’y a pas d’hôpital, mais il y a un cabinet médical.',
+          'Ma ville est petite mais animée.',
+        ],
+        callout: { tone: 'tip', title: 'de after a negative', html: '<p>“Il y a un cinéma” becomes “Il n’y a pas de cinéma”. Before a vowel, “de” becomes “d’”: il n’y a pas d’hôpital.</p>' },
+        check: {
+          type: 'gap',
+          prompt: 'Complete the sentence: Il n’y a pas ______ piscine dans ma ville.',
+          accepts: ['de', "d'"],
+          explain: 'After a negative, “une” becomes “de”: il n’y a pas de piscine.',
+          hint: 'Use the negative form of “un/une/des”.',
+        },
+      },
+      {
+        title: 'Asking for and giving directions',
+        text: '<p>Directions use polite questions and the imperative. Use landmarks to make the route clear.</p>',
+        list: [
+          'Excusez-moi, où est la gare, s’il vous plaît ?',
+          'Allez tout droit, puis tournez à gauche à la banque.',
+          'Prenez la deuxième rue à droite.',
+          'La poste est en face de la mairie, à côté de la boulangerie.',
+        ],
+        terms: [
+          ['tout droit', 'straight ahead'],
+          ['à gauche / à droite', 'to the left / to the right'],
+          ['en face de', 'opposite'],
+          ['à côté de', 'next to'],
+        ],
+        check: {
+          type: 'mcq',
+          prompt: 'Which phrase tells someone to turn left?',
+          options: ['Allez tout droit.', 'Tournez à gauche.', 'Prenez la première rue.', 'C’est en face de la gare.'],
+          answer: 1,
+          explain: '“Tournez à gauche” is the imperative for “turn left”.',
+          hint: 'Look for the verb “tourner” and the word for left.',
+        },
+      },
+      {
+        title: 'Transport and accommodation',
+        text: '<p>Use transport phrases with <strong>en</strong> or <strong>à</strong> and describe where you stay on holiday.</p>',
+        list: [
+          'Je voyage en train / en bus / en voiture. Je vais à pied.',
+          'Je prends le métro pour aller au centre-ville.',
+          'Nous logeons dans un hôtel / dans un appartement / dans un camping.',
+          'L’hôtel est confortable et situé près de la plage.',
+        ],
+        callout: { tone: 'memory', title: 'Transport prepositions', html: '<p>Use <strong>en</strong> for train, bus, car and plane: en train, en bus, en voiture, en avion. Use <strong>à</strong> for walking, cycling and motorised two-wheelers: à pied, à vélo, à moto.</p>' },
+        check: {
+          type: 'gap',
+          prompt: 'Complete the sentence: Je voyage en ______ pour aller à Paris. (train)',
+          accepts: ['train'],
+          explain: '“En train” means by train.',
+          hint: 'The French word is the same as the English word.',
+        },
+      },
+      {
+        title: 'Holiday plans in the near future',
+        text: '<p>To say what you are going to do, use the present tense of <strong>aller</strong> plus an infinitive. This is the near future.</p>',
+        list: [
+          'Je vais visiter le musée et je vais nager dans la mer.',
+          'Nous allons louer des vélos et aller à la plage.',
+          'Mes parents vont réserver un hôtel près de la gare.',
+          'On va passer une semaine à Nice.',
+        ],
+        formula: { label: 'Near future', body: 'aller (present) + infinitive', note: 'je vais / tu vas / il va / nous allons / vous allez / ils vont' },
+        check: {
+          type: 'mcq',
+          prompt: 'Which sentence means “We are going to visit the museum”?',
+          options: ['Nous visitons le musée.', 'Nous allons visiter le musée.', 'Nous visite le musée.', 'Nous allons visite le musée.'],
+          answer: 1,
+          explain: 'The near future uses “allons” plus the infinitive “visiter”.',
+          hint: 'Use aller + infinitive.',
+        },
+      },
+    ],
+    flashcards: [
+      ['How do you say “there is / there are”?', 'Il y a', 'Town'],
+      ['Translate: Il n’y a pas de gare.', 'There is no train station', 'Town'],
+      ['How do you say “Turn left”?', 'Tournez à gauche', 'Directions'],
+      ['What does “en face de” mean?', 'Opposite', 'Directions'],
+      ['How do you say “by train”?', 'En train', 'Transport'],
+      ['How do you form the near future?', 'Present tense of aller + infinitive', 'Grammar'],
+    ],
+    skillsCheck: [
+      { type: 'gap', section: 1, objective: 1, prompt: 'Complete the sentence: Dans ma ville, il y a ______ parc. (a park)', accepts: ['un'], explain: '“Parc” is masculine singular, so use “un”: il y a un parc.', objectives: [1] },
+      { type: 'mcq', section: 1, objective: 1, prompt: 'Which sentence correctly says “There is not a cinema”?', options: ['Il n’y a pas un cinéma.', 'Il n’y a pas de cinéma.', 'Il y a pas de cinéma.', 'Il n’y a pas des cinéma.'], answer: 1, explain: 'After a negative, “un” becomes “de”: il n’y a pas de cinéma.', objectives: [1] },
+      { type: 'gap', section: 2, objective: 2, prompt: 'Complete the direction: Tournez ______ gauche. (to the left)', accepts: ['à', 'a'], explain: 'The phrase is “tournez à gauche”.', hint: 'Use the preposition “à”.', objectives: [2] },
+      { type: 'gap', section: 3, objective: 3, prompt: 'Complete the sentence: Je voyage en ______ pour aller à Londres. (car)', accepts: ['voiture'], explain: '“En voiture” means by car.', hint: 'The French word for car is voiture.', objectives: [3] },
+      { type: 'short', section: 4, objective: 4, marks: 2, prompt: 'Write one French sentence about a future holiday plan using the near future.', points: [
+        ['Uses a correct form of aller', 'je vais', 'nous allons', 'on va', 'mes parents vont', 'ils vont', 'je vais'],
+        ['Uses an infinitive activity', 'visiter', 'nager', 'aller', 'louer', 'réserver', 'passer', 'manger', 'explorer', 'faire'],
+      ], model: 'Je vais visiter un musée et je vais nager dans la mer.', explain: 'One mark for a correct form of aller, one for an infinitive activity.', objectives: [4] },
+      { type: 'mcq', section: 3, objective: 3, prompt: 'Which sentence says that you stay in a hotel?', options: ['Je voyage en avion.', 'Je loge dans un hôtel.', 'Je vais à la gare.', 'Je prends le bus.'], answer: 1, explain: '“Je loge dans un hôtel” means “I stay in a hotel”.', objectives: [3] },
+    ],
+    exam: [
+      {
+        type: 'short', command: 'Describe', marks: 4, section: 1, objective: [1, 3],
+        prompt: 'Describe your town or local area in French. Write three or four sentences and include at least two places and one transport detail.',
+        points: [
+          ['Uses il y a to name a place', 'il y a', 'il y a un', 'il y a une', 'il y a des'],
+          ['Names at least two places', 'un parc', 'une piscine', 'un centre commercial', 'une gare', 'une bibliothèque', 'des magasins', 'des restaurants', 'une poste', 'une mairie', 'une boulangerie', 'un cinéma', 'un musée'],
+          ['Uses a negative or a contrast', 'il n’y a pas', "il n'y a pas", 'mais', 'cependant', 'aussi'],
+          ['Mentions transport', 'en bus', 'en train', 'en voiture', 'à pied', 'a pied', 'à vélo', 'a velo', 'le métro', 'le bus', 'le train'],
+        ],
+        model: 'Dans ma ville, il y a un parc et une piscine. Il y a aussi un centre commercial, mais il n’y a pas de cinéma. Je vais au centre-ville en bus.',
+        guide: 'Use “il y a” twice, add “mais” or a negative, and finish with how you travel.',
+        explain: 'Four marks: a place, range of places, contrast and transport.'
+      },
+      {
+        type: 'short', command: 'Write', marks: 3, section: 4, objective: [2, 4],
+        prompt: 'Write a short French message to a friend. Give directions from the station to your house and say what you are going to do together.',
+        points: [
+          ['Gives a clear direction', 'tout droit', 'à gauche', 'a gauche', 'à droite', 'a droite', 'prenez', 'tournez', 'continuez'],
+          ['Uses a landmark or destination', 'la gare', 'la poste', 'la mairie', 'la boulangerie', 'la banque', 'chez moi', 'ma maison', 'le parc', 'la rue'],
+          ['Uses the near future', 'on va', 'nous allons', 'je vais', 'tu vas'],
+        ],
+        model: 'De la gare, allez tout droit puis tournez à gauche à la poste. Ma maison est en face du parc. On va regarder un film et manger une pizza.',
+        guide: 'Give one or two directions, name a landmark, then use “on va + infinitive”.',
+        explain: 'Three marks: direction, landmark and near-future plan.'
+      },
+    ],
+  },
+]);

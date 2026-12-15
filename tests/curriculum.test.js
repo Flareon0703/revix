@@ -15,7 +15,15 @@ const pointsOf = (q) => q.points ?? [];
 describe('curriculum integrity', () => {
   test('there are enough subjects and topics to make a real product', () => {
     expect(SUBJECTS.length).toBeGreaterThanOrEqual(20);
-    expect(TOPICS.length).toBeGreaterThanOrEqual(10);
+    expect(TOPICS.length).toBeGreaterThanOrEqual(50);
+    expect(new Set(TOPICS.map((t) => t.id)).size, 'topic ids must be unique').toBe(TOPICS.length);
+  });
+
+  test('every school subject has REVIX library topics', () => {
+    for (const subject of SUBJECTS) {
+      expect(subject.library, `${subject.id} should be in the library`).toBe(true);
+      expect(TOPICS.some((t) => t.subject === subject.id), `${subject.id} has no topics`).toBe(true);
+    }
   });
 
   test('every topic is complete and connected', () => {
@@ -87,6 +95,18 @@ describe('curriculum integrity', () => {
         if (!['short', 'extended'].includes(q.type ?? 'short')) continue;
         const result = markQuestion(q, q.model);
         expect(result.awarded, `${topic.id}/${q.id} model answer scored ${result.awarded}/${result.max}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  test('new library topics mark their model answers at full marks', () => {
+    const originalSubjects = new Set(['maths', 'biology', 'chemistry', 'physics', 'english', 'geography', 'computer-science']);
+    for (const topic of TOPICS.filter((t) => !originalSubjects.has(t.subject))) {
+      const inline = topic.sections.flatMap((s) => s.blocks.filter((b) => b.type === 'check').map((b) => b.question));
+      for (const q of [...topic.skillsCheck, ...topic.exam, ...inline]) {
+        if (!q.model || !['short', 'extended'].includes(q.type ?? 'short')) continue;
+        const result = markQuestion(q, q.model);
+        expect(result.awarded, `${topic.id}/${q.id} model scored ${result.awarded}/${result.max}`).toBe(result.max);
       }
     }
   });

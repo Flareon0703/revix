@@ -8,6 +8,8 @@ import {
 import { SUBJECTS, SCHOOL_SOURCE, allTopics, parseCurriculumCsv, makeCustomTopic, topicsForSubject } from '../curriculum.js';
 import { levelInfo } from '../engines/progress.js';
 import { computeMastery } from '../engines/mastery.js';
+import { geminiConfigured } from '../engines/gemini.js';
+import { GEMINI_MODEL } from '../config.js';
 
 const ACCENTS = [
   { id: 'violet', colour: 'linear-gradient(135deg,#6a4bff,#9b5cff)', level: 1, name: 'Violet' },
@@ -22,6 +24,7 @@ export function renderSettings() {
   const profile = activeProfile();
   const info = levelInfo(state.xp ?? 0);
   const profiles = listProfiles();
+  const geminiOn = geminiConfigured();
 
   return `${pageHead('Account', 'Settings', 'Your profile, your data and how REVIX behaves.', `<a class="btn btn--ghost" href="#/curriculum">${icon('book')} Curriculum</a>`)}
 
@@ -96,14 +99,24 @@ export function renderSettings() {
         <button class="btn btn--ghost btn--sm" data-delete-profile>${icon('trash')} Delete profile</button>
       </section>
 
+      <section class="card">
+        <div class="card__head"><div><div class="card__title">AI tutor</div><div class="card__sub">Optional Google Gemini connection</div></div><span class="pill ${geminiOn ? 'pill--teal' : 'pill--slate'}">${geminiOn ? 'Gemini connected' : 'Local mode'}</span></div>
+        <p class="small muted">${geminiOn ? 'Gemini answers general tutor questions from the open lesson when no question is active, and falls back to the built-in tutor if a request fails. Hints, quizzes and all help with an active question stay local.' : 'The tutor works on this device from the lesson content. It does not need a key or the internet.'}</p>
+        <p class="tiny muted">To connect Gemini, open <code>src/config.js</code> and set <code>GEMINI_API_KEY</code>. The model is set by <code>GEMINI_MODEL</code> (currently ${esc(GEMINI_MODEL)}).</p>
+        <div class="callout callout--exam" style="margin-bottom:0">
+          <span class="callout__icon">${icon('shield')}</span>
+          <div><h4>Keep your key restricted</h4><p class="tiny" style="margin:4px 0 0">A hardcoded key is visible to anyone who opens the site. Restrict it to the Generative Language API and your website address, and do not reuse a key from another project. When Gemini answers, the question and lesson context are sent to Google.</p></div>
+        </div>
+      </section>
+
       <section class="card card--soft">
         <div class="card__head"><div><div class="card__title">Privacy</div><div class="card__sub">Built for school-age learners</div></div>${icon('shield', 'muted')}</div>
         <ul class="fact-list">
-          <li>No account is sent to a server. Progress stays in this browser.</li>
+          <li>No REVIX account is sent to a server. Progress stays in this browser.</li>
           <li>No advertising, tracking pixels or third-party analytics.</li>
           <li>Only a display name and year group are stored. Use a first name or nickname.</li>
           <li>Exports contain everything in the profile, so store backups somewhere private.</li>
-          <li>AI-style tutor answers come from the local lesson content, not an external service.</li>
+          <li>${geminiOn ? 'Gemini is connected in src/config.js, so general tutor questions and lesson context are sent to Google Gemini. Work on active questions stays local.' : 'Tutor answers come from the local lesson content. No external AI service is connected.'}</li>
         </ul>
       </section>
     </div>
@@ -240,7 +253,7 @@ export function renderCurriculum() {
   <div class="grid" style="grid-template-columns:1.25fr .9fr">
     <section class="card">
       <div class="card__head"><div><div class="card__title">${esc(SCHOOL_SOURCE.name)}</div><div class="card__sub">${esc(SCHOOL_SOURCE.scope)}</div></div><span class="source-badge">${icon('check')} School source</span></div>
-      <p class="small muted">The upload lists ${SUBJECTS.length} subjects taught in Year 10 and Year 11. It does not include the topic sequence or objectives, so REVIX has not invented them.</p>
+      <p class="small muted">The upload lists ${SUBJECTS.length} subjects taught in Year 10 and Year 11. It does not include the topic sequence or objectives. The REVIX core library adds separate GCSE-aligned lessons for every subject.</p>
       <div class="callout callout--exam" style="margin:14px 0">
         <span class="callout__icon">${icon('info')}</span>
         <div><h4>What is missing from the upload</h4><ul style="margin:6px 0 0;padding-left:18px;font-size:.84rem">${SCHOOL_SOURCE.missing.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>
@@ -371,7 +384,7 @@ export function renderOnboarding() {
         <div class="subject-pick" data-ob-subjects>
           ${coreSubjects.map((s) => `<button type="button" class="${onboard.subjects.includes(s.id) ? 'is-on' : ''}" data-ob-subject="${s.id}">${esc(s.name)}</button>`).join('')}
         </div>
-        <div class="note" style="margin-top:14px">${icon('info')}<div>Your school document lists ${SUBJECTS.length} subjects. REVIX core lessons currently cover ${coreSubjects.length} of them. The rest are in your curriculum map and can be imported.</div></div>`;
+        <div class="note" style="margin-top:14px">${icon('info')}<div>Your school document lists ${SUBJECTS.length} subjects. REVIX core lessons now cover all ${coreSubjects.length} of them. These lessons are REVIX content, not your school’s scheme of work.</div></div>`;
     }
     return `<p class="small muted">Choose a colour for your profile. More unlock as you level up.</p>
       <div class="avatar-pick" style="margin-bottom:18px">
