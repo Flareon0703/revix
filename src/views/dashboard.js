@@ -142,17 +142,16 @@ export function render() {
         <div class="subj-grid">
           ${librarySubjects.map((subject) => {
             const p = subjectProgress(subject, state, topics);
-            const mapCount = topics.filter((t) => t.subject === subject.id && t.outline).length;
             return `<a class="subject-card ${subject.tone}" href="#/subject/${subject.id}">
               <div class="subject-card__top">
                 ${subjectIcon(subject)}
                 <div>
                   <div class="subject-card__name">${esc(subject.name)}</div>
-                  <div class="subject-card__meta">${p.total ? `${p.mastered} of ${p.total} lessons mastered` : `${mapCount} topic map entries`}</div>
+                  <div class="subject-card__meta">${p.total ? `${p.mastered} of ${p.total} lessons mastered` : 'No lessons yet'}</div>
                 </div>
               </div>
               <div class="subject-card__bar"><span style="width:${p.avg}%"></span></div>
-              <div class="subject-card__foot"><span>${p.total ? `${p.avg}% average mastery` : 'Topic map only'}</span><span class="row" style="gap:4px">Open ${icon('chevronRight')}</span></div>
+              <div class="subject-card__foot"><span>${p.total ? `${p.avg}% average mastery` : 'Open subject'}</span><span class="row" style="gap:4px">Open ${icon('chevronRight')}</span></div>
             </a>`;
           }).join('')}
           <a class="subject-card subject-card--soon" href="#/curriculum">
@@ -163,7 +162,7 @@ export function render() {
                 <div class="subject-card__meta">${SUBJECTS.length} subjects loaded</div>
               </div>
             </div>
-            <p class="tiny muted" style="margin:0">Your Key Stage 4 subject offer is loaded. Add your school’s topic lists in Curriculum.</p>
+            <p class="tiny muted" style="margin:0">Your Key Stage 4 subject offer is loaded with full REVIX lessons. Add your school’s topic lists in Curriculum.</p>
             <div class="subject-card__foot"><span>Manage curriculum</span>${icon('arrowRight')}</div>
           </a>
         </div>

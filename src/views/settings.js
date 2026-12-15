@@ -96,12 +96,12 @@ export function renderSettings() {
         <div class="subject-pick">
           ${SUBJECTS.map((s) => `<button type="button" class="${(profile?.subjects ?? []).includes(s.id) ? 'is-on' : ''}" data-settings-subject="${s.id}">${esc(s.name)}</button>`).join('')}
         </div>
-        <p class="tiny muted" style="margin:10px 0 0">All ${SUBJECTS.length} subjects stay in your curriculum map. This list controls which subjects appear first and which exam boards are shown.</p>
+        <p class="tiny muted" style="margin:10px 0 0">All ${SUBJECTS.length} subjects stay available. This list controls which subjects appear first and which exam boards are shown.</p>
       </section>
 
       <section class="card">
         <div class="card__head"><div><div class="card__title">Exam boards</div><div class="card__sub">Set the board for each subject you study</div></div><span class="pill pill--slate" data-boards-set>${boardsSet} of ${selectedSubjects.length} set</span></div>
-        <p class="small muted">This records the board you study. REVIX topic maps are broad GCSE areas; content and set texts vary by board and school. Check your board’s specification for the exact topic list.</p>
+        <p class="small muted">This records the board you study. REVIX lessons cover broad GCSE content; set texts, case studies and depth studies vary by board and school. Check your board’s specification for the exact topic list.</p>
         <div data-exam-board-fields>${examBoardFields(profile, selectedSubjects)}</div>
         <p class="tiny muted" style="margin:10px 0 0">You can change this at any time.</p>
       </section>
@@ -424,22 +424,23 @@ export function renderCurriculum() {
   const state = store.state;
   const topics = allTopics(state);
   const libraryCount = topics.filter((t) => !t.outline).length;
-  const mapCount = topics.filter((t) => t.outline && t.source === 'revix-map').length;
+  const mapCount = topics.filter((t) => t.source === 'revix-map').length;
+  const coreCount = libraryCount - mapCount;
   const imported = state.customTopics ?? [];
 
-  return `${pageHead('Curriculum', 'Curriculum and imports', 'Your school’s subject offer is the source of truth. The topic map and lesson library are clearly separate.', `<a class="btn btn--ghost" href="#/subjects">${icon('arrowLeft')} Subjects</a>`)}
+  return `${pageHead('Curriculum', 'Curriculum and imports', 'Your school’s subject offer is the source of truth. REVIX lessons and imported topics are clearly separate.', `<a class="btn btn--ghost" href="#/subjects">${icon('arrowLeft')} Subjects</a>`)}
 
   <div class="grid" style="grid-template-columns:1.25fr .9fr">
     <section class="card">
       <div class="card__head"><div><div class="card__title">${esc(SCHOOL_SOURCE.name)}</div><div class="card__sub">${esc(SCHOOL_SOURCE.scope)}</div></div><span class="source-badge">${icon('check')} School source</span></div>
-      <p class="small muted">The upload lists ${SUBJECTS.length} subjects taught in Year 10 and Year 11. It does not include the school’s topic sequence or objectives. REVIX adds a separate GCSE topic map for every subject (outlines with objectives) and a core library of ${libraryCount} full lessons.</p>
+      <p class="small muted">The upload lists ${SUBJECTS.length} subjects taught in Year 10 and Year 11. It does not include the school’s topic sequence or objectives. REVIX adds ${libraryCount} full lessons: ${coreCount} core lessons and ${mapCount} GCSE topic lessons. Imported topics stay as outlines.</p>
       <div class="callout callout--exam" style="margin:14px 0">
         <span class="callout__icon">${icon('info')}</span>
         <div><h4>What is missing from the upload</h4><ul style="margin:6px 0 0;padding-left:18px;font-size:.84rem">${SCHOOL_SOURCE.missing.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>
       </div>
       <div class="row row--wrap" style="gap:8px">
-        <span class="source-badge">${icon('book')} ${libraryCount} REVIX core lessons</span>
-        <span class="source-badge source-badge--soft">${icon('map')} ${mapCount} topic map entries</span>
+        <span class="source-badge">${icon('book')} ${libraryCount} full REVIX lessons</span>
+        <span class="source-badge source-badge--soft">${icon('map')} ${mapCount} GCSE topic lessons</span>
         <span class="source-badge source-badge--soft">${icon('plus')} ${imported.length} imported topic${imported.length === 1 ? '' : 's'}</span>
       </div>
     </section>
@@ -462,22 +463,20 @@ Biology,Cell transport,Diffusion; Osmosis; Active transport"></textarea>
     <div class="card__head"><div><div class="card__title">Subject coverage</div><div class="card__sub">${SUBJECTS.length} subjects from your school document</div></div></div>
     <div style="overflow-x:auto">
       <table class="curr-table">
-        <thead><tr><th>Subject</th><th>Years</th><th class="num">Lessons</th><th class="num">Topic map</th><th class="num">Imported</th><th>Source</th></tr></thead>
+        <thead><tr><th>Subject</th><th>Years</th><th class="num">REVIX lessons</th><th class="num">Imported</th><th>Source</th></tr></thead>
         <tbody>
           ${SUBJECTS.map((s) => {
             const core = topics.filter((t) => t.subject === s.id && !t.outline).length;
-            const map = topics.filter((t) => t.subject === s.id && t.outline && t.source === 'revix-map').length;
             const custom = imported.filter((t) => t.subject === s.id).length;
             const sourcePill = core
-              ? '<span class="pill pill--teal">Library</span>'
-              : map
-                ? '<span class="pill pill--amber">Topic map</span>'
-                : '<span class="pill pill--slate">Map only</span>';
+              ? '<span class="pill pill--teal">REVIX lessons</span>'
+              : custom
+                ? '<span class="pill pill--amber">Imported outline</span>'
+                : '<span class="pill pill--slate">No lessons</span>';
             return `<tr>
               <td><span class="row" style="gap:8px"><span class="subj-icon ${s.tone}" style="width:28px;height:28px;border-radius:9px;font-size:.7rem">${esc(s.code)}</span><strong>${esc(s.name)}</strong></span></td>
               <td class="tiny muted">${s.years.join(' & ')}</td>
               <td class="num">${core || '—'}</td>
-              <td class="num">${map || '—'}</td>
               <td class="num">${custom || '—'}</td>
               <td>${sourcePill}</td>
             </tr>`;
@@ -500,7 +499,7 @@ Biology,Cell transport,Diffusion; Osmosis; Active transport"></textarea>
     </div>
   </section>` : ''}
 
-  <div class="note" style="margin-top:20px">${icon('info')}<div><strong>Why the layers are separate.</strong> Your school document defines which subjects are taught. The REVIX topic map adds broad GCSE topic outlines. The REVIX core library supplies full example lessons aligned to GCSE subject content. Both are labelled as REVIX content everywhere, so they are never mistaken for your school’s own scheme of work.</div></div>`;
+  <div class="note" style="margin-top:20px">${icon('info')}<div><strong>Why the layers are separate.</strong> Your school document defines which subjects are taught. The REVIX library supplies full GCSE-style lessons aligned to GCSE subject content. Imported topics are outlines from your own list. REVIX content is labelled clearly everywhere, so it is never mistaken for your school’s own scheme of work. Content, set texts and case studies vary by exam board; always check your board’s specification.</div></div>`;
 }
 
 export function bindCurriculum(root) {
@@ -570,11 +569,11 @@ export function renderOnboarding() {
       </div>`;
     }
     if (onboard.step === 2) {
-      return `<p class="small muted">Choose the subjects you want to see first. All ${SUBJECTS.length} school subjects are still in your curriculum map.</p>
+      return `<p class="small muted">Choose the subjects you want to see first. All ${SUBJECTS.length} school subjects stay available.</p>
         <div class="subject-pick" data-ob-subjects>
           ${coreSubjects.map((s) => `<button type="button" class="${onboard.subjects.includes(s.id) ? 'is-on' : ''}" data-ob-subject="${s.id}">${esc(s.name)}</button>`).join('')}
         </div>
-        <div class="note" style="margin-top:14px">${icon('info')}<div>Your school document lists ${SUBJECTS.length} subjects. REVIX now has a topic map for every subject and full lessons for ${coreSubjects.length} of them. This is REVIX content, not your school’s scheme of work.</div></div>`;
+        <div class="note" style="margin-top:14px">${icon('info')}<div>Your school document lists ${SUBJECTS.length} subjects. REVIX has full lessons for all ${SUBJECTS.length} subjects, split across Year 10 and Year 11. This is REVIX content, not your school’s scheme of work.</div></div>`;
     }
     if (onboard.step === 3) {
       return `<p class="small muted">Choose a colour for your profile. More unlock as you level up.</p>
@@ -592,7 +591,7 @@ export function renderOnboarding() {
         ${chosen.length
           ? `<div class="stack" style="gap:10px">${chosen.map((s) => `<div class="field" style="margin:0"><label for="ob-board-${s.id}">${esc(s.name)}</label><select class="select" data-ob-board="${s.id}" id="ob-board-${s.id}"><option value="">Not sure / not set</option>${EXAM_BOARDS.map((b) => `<option value="${b.id}" ${onboard.examBoards[s.id] === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>`).join('')}</div>`
           : '<p class="small muted">No subjects selected. Go back and pick at least one.</p>'}
-        <div class="note" style="margin-top:14px">${icon('info')}<div>REVIX topic maps are broad GCSE areas, not board-specific specifications. Content varies by board and school. The board setting records what you study.</div></div>`;
+        <div class="note" style="margin-top:14px">${icon('info')}<div>REVIX lessons cover broad GCSE content and are not board-specific specifications. Content, set texts and case studies vary by board and school. The board setting records what you study.</div></div>`;
     }
     return `<p class="small muted">REVIX works without a key. The built-in tutor answers from your lessons. If you want fuller answers, connect your own Google Gemini key. This step is optional.</p>
       <div class="callout callout--exam" style="margin:14px 0">

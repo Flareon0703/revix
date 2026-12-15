@@ -4,6 +4,7 @@ import { SUBJECTS } from '../data/subjects.js';
 import { computeMastery } from '../src/engines/mastery.js';
 import { markQuestion } from '../src/engines/marking.js';
 import { parseCurriculumCsv, makeCustomTopic } from '../src/curriculum.js';
+import { duplicatePrompts, weakAcceptFindings, mcqAnswerCounts, topicQuestions } from '../tools/lesson-quality.js';
 
 const subjectIds = new Set(SUBJECTS.map((s) => s.id));
 const topicIds = new Set(TOPICS.map((t) => t.id));
@@ -28,21 +29,98 @@ describe('curriculum integrity', () => {
     }
   });
 
-  test('every subject has a Year 10 and Year 11 topic map', () => {
+  test('every subject has full Year 10 and Year 11 GCSE topic lessons', () => {
+    expect(mapTopics.length, 'all 212 map rows should have lesson content').toBe(212);
     for (const subject of SUBJECTS) {
       const map = mapTopics.filter((t) => t.subject === subject.id);
-      expect(map.length, `${subject.id} has no map topics`).toBeGreaterThanOrEqual(8);
-      expect(map.some((t) => t.year === 10), `${subject.id} has no Year 10 map topic`).toBe(true);
-      expect(map.some((t) => t.year === 11), `${subject.id} has no Year 11 map topic`).toBe(true);
+      expect(map.length, `${subject.id} has too few map lessons`).toBeGreaterThanOrEqual(8);
+      expect(map.some((t) => t.year === 10), `${subject.id} has no Year 10 map lesson`).toBe(true);
+      expect(map.some((t) => t.year === 11), `${subject.id} has no Year 11 map lesson`).toBe(true);
       for (const topic of map) {
-        expect(topic.outline, `${topic.id} should be an outline`).toBe(true);
-        expect(topic.source, `${topic.id} should be marked as a REVIX map topic`).toBe('revix-map');
-        expect(topic.title.length, topic.id).toBeGreaterThan(3);
-        expect(topic.subtitle.length, topic.id).toBeGreaterThan(3);
-        expect(topic.objectives.length, topic.id).toBeGreaterThanOrEqual(3);
-        expect(topic.sections.length, topic.id).toBe(0);
-        expect(topic.skillsCheck.length, topic.id).toBe(0);
+        const where = topic.id;
+        expect(Boolean(topic.outline), `${where} must not be an outline`).toBe(false);
+        expect(topic.source, `${where} should keep its REVIX topic source`).toBe('revix-map');
+        expect(topic.title.length, where).toBeGreaterThan(3);
+        expect(topic.subtitle.length, where).toBeGreaterThan(3);
+        expect(topic.objectives.length, where).toBeGreaterThanOrEqual(3);
+        expect(topic.minutes, where).toBeGreaterThanOrEqual(20);
+        expect(topic.keyTerms.length, where).toBeGreaterThanOrEqual(4);
+        expect(topic.keyFacts.length, where).toBeGreaterThanOrEqual(4);
+        expect(topic.misconceptions.length, where).toBeGreaterThanOrEqual(3);
+        expect(topic.summary.length, where).toBeGreaterThanOrEqual(4);
+        expect(topic.sections.length, where).toBeGreaterThanOrEqual(4);
+        expect(topic.flashcards.length, where).toBeGreaterThanOrEqual(5);
+        expect(topic.skillsCheck.length, where).toBeGreaterThanOrEqual(5);
+        expect(topic.exam.length, where).toBeGreaterThanOrEqual(3);
+        expect(topic.exam.every((q) => Boolean(q.command)), `${where} exam questions need command words`).toBe(true);
+        expect(topic.skillsCheck.some((q) => q.type === 'mcq'), `${where} needs an mcq`).toBe(true);
+        expect(topic.skillsCheck.some((q) => q.type === 'gap' || q.type === 'numeric'), `${where} needs recall practice`).toBe(true);
+        expect(topic.skillsCheck.some((q) => q.type === 'short' || q.type === 'extended'), `${where} needs written practice`).toBe(true);
+        expect(topic.exam.some((q) => q.type === 'short' || q.type === 'extended'), `${where} needs written exam practice`).toBe(true);
+        const assessed = new Set([...topic.skillsCheck, ...topic.exam].flatMap((q) => q.objectives ?? []));
+        for (const objective of topic.objectives) {
+          expect(assessed.has(objective.id), `${where} does not assess ${objective.id}`).toBe(true);
+        }
+        for (const section of topic.sections) {
+          const words = section.blocks
+            .filter((b) => b.type === 'text')
+            .map((b) => b.html.replace(/<[^>]+>/g, ' '))
+            .join(' ')
+            .split(/\s+/)
+            .filter(Boolean).length;
+          expect(words, `${where}/${section.id} needs real teaching text`).toBeGreaterThanOrEqual(45);
+          expect(section.blocks.some((b) => b.type === 'check'), `${where}/${section.id} needs an inline check`).toBe(true);
+          expect(section.blocks.some((b) => !['text', 'check'].includes(b.type)), `${where}/${section.id} needs a teaching block`).toBe(true);
+        }
       }
+    }
+  });
+
+  test('every GCSE topic lesson marks all of its own model answers at full marks', () => {
+    for (const topic of mapTopics) {
+      const inline = topic.sections.flatMap((s) => s.blocks.filter((b) => b.type === 'check').map((b) => b.question));
+      for (const q of [...inline, ...topic.skillsCheck, ...topic.exam]) {
+        if (!q.model || !['short', 'extended'].includes(q.type ?? 'short')) continue;
+        const result = markQuestion(q, q.model);
+        expect(result.awarded, `${topic.id}/${q.id} model scored ${result.awarded}/${result.max}`).toBe(result.max);
+      }
+    }
+  });
+
+  test('GCSE topic lessons have fresh questions, accurate marks and fair marking', () => {
+    for (const topic of mapTopics) {
+      expect(duplicatePrompts(topic), `${topic.id} repeats a question`).toEqual([]);
+      for (const { q } of topicQuestions(topic)) {
+        if (q.type === 'short' || q.type === 'extended') {
+          const total = (q.points ?? []).reduce((sum, point) => sum + (point.marks ?? 1), 0);
+          expect(q.marks, `${topic.id}/${q.id} marks must equal the marking points`).toBe(total);
+          expect(weakAcceptFindings(q), `${topic.id}/${q.id} has weak accepts`).toEqual([]);
+        }
+      }
+      for (const q of topic.exam) {
+        expect(Boolean(q.guide), `${topic.id}/${q.id} needs exam guidance`).toBe(true);
+      }
+    }
+  });
+
+  test('multiple-choice answers are balanced overall and within each subject', () => {
+    const counts = mcqAnswerCounts(mapTopics);
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    expect(total).toBeGreaterThan(500);
+    for (const [index, count] of counts.entries()) {
+      const label = String.fromCharCode(65 + index);
+      expect(count / total, `option ${label} is too rare`).toBeGreaterThan(0.18);
+      expect(count / total, `option ${label} is too common`).toBeLessThan(0.32);
+    }
+    const bySubject = new Map();
+    for (const topic of mapTopics) {
+      if (!bySubject.has(topic.subject)) bySubject.set(topic.subject, []);
+      bySubject.get(topic.subject).push(topic);
+    }
+    for (const [subject, topics] of bySubject) {
+      const subjectCounts = mcqAnswerCounts(topics);
+      const spread = Math.max(...subjectCounts) - Math.min(...subjectCounts);
+      expect(spread, `${subject} answer positions are skewed: ${subjectCounts.join('/')}`).toBeLessThanOrEqual(1);
     }
   });
 

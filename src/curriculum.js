@@ -1,9 +1,9 @@
 /**
  * Curriculum access layer.
  *
- * School-provided subject offer + a clearly labelled core topic library and
- * GCSE topic map. Imported topics and map topics are shown as outlines until
- * full lesson content is added.
+ * School-provided subject offer + the REVIX lesson library. The library
+ * includes core lessons and full GCSE topic lessons. Imported topics are shown
+ * as outlines because they only carry objectives and notes.
  */
 
 import { SUBJECTS, subjectMeta, SCHOOL_SOURCE } from '../data/subjects.js';
@@ -40,7 +40,7 @@ export function allTopics(state) {
   return [...LIBRARY_TOPICS, ...custom];
 }
 
-/** Only topics with full lesson content. Topic map and imported outlines do not count. */
+/** Only topics with full lesson content. Imported outlines do not count. */
 export function lessonTopics(state) {
   return allTopics(state).filter((t) => !t.outline);
 }

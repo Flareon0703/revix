@@ -23,13 +23,13 @@ export function renderSubjects() {
   }).sort((a, b) => Number(mine.includes(b.id)) - Number(mine.includes(a.id)));
 
   return `
-  ${pageHead('Key Stage 4', 'Your subjects', 'Subjects come from your school’s Year 10 and Year 11 curriculum document. Every subject has a REVIX topic map. Subjects with full lessons are marked “REVIX library”.', '')}
+  ${pageHead('Key Stage 4', 'Your subjects', 'Subjects come from your school’s Year 10 and Year 11 curriculum document. Every subject has full REVIX lessons, split by year and labelled as REVIX content.', '')}
 
   <div class="school-banner" style="margin-bottom:18px">
     <span class="school-banner__icon">${icon('shield')}</span>
     <div style="flex:1;min-width:220px">
       <strong style="display:block;font-size:.9rem">${esc(SCHOOL_SOURCE.name)}</strong>
-      <span class="tiny muted">${SUBJECTS.length} subjects · Year 10 and Year 11 · school topic sequence not included; REVIX topic map shown separately</span>
+      <span class="tiny muted">${SUBJECTS.length} subjects · Year 10 and Year 11 · school topic sequence not included; REVIX GCSE lessons shown separately</span>
     </div>
     <div class="row row--wrap">
       <span class="source-badge">${icon('check')} School document</span>
@@ -45,7 +45,7 @@ export function renderSubjects() {
       <button class="${yearFilter === '11' ? 'is-active' : ''}" data-year="11">Year 11</button>
       <button class="${yearFilter === 'lessons' ? 'is-active' : ''}" data-year="lessons">With lessons</button>
     </div>
-    <span class="tiny muted">${plural(filtered.filter((s) => lessons.some((t) => t.subject === s.id)).length, 'subject')} with full lessons</span>
+    <span class="tiny muted">${plural(filtered.filter((s) => lessons.some((t) => t.subject === s.id)).length, 'subject')} with lessons</span>
   </div>
 
   <div class="subj-grid">
@@ -70,12 +70,12 @@ export function renderSubjects() {
           <div class="subject-card__top">
             ${subjectIcon(subject)}
             <div>
-              <div class="subject-card__name">${esc(subject.name)} <span class="pill pill--amber" style="font-size:.6rem;vertical-align:middle">REVIX map</span></div>
-              <div class="subject-card__meta">${plural(items.length, 'topic')} · topic map</div>
+              <div class="subject-card__name">${esc(subject.name)} <span class="pill pill--amber" style="font-size:.6rem;vertical-align:middle">Imported outline</span></div>
+              <div class="subject-card__meta">${plural(items.length, 'topic')} · outline only</div>
             </div>
           </div>
           <p class="tiny muted" style="margin:0">${esc(subject.blurb)}</p>
-          <div class="subject-card__foot"><span>Topic map only</span><span class="row" style="gap:4px">Open ${icon('chevronRight')}</span></div>
+          <div class="subject-card__foot"><span>Outline only</span><span class="row" style="gap:4px">Open ${icon('chevronRight')}</span></div>
         </a>`;
       }
       const mastery = lessonItems.map((t) => masteryOf(t));
@@ -85,7 +85,7 @@ export function renderSubjects() {
         <div class="subject-card__top">
           ${subjectIcon(subject)}
           <div>
-            <div class="subject-card__name">${esc(subject.name)} <span class="pill pill--brand" style="font-size:.6rem;vertical-align:middle">REVIX library</span></div>
+            <div class="subject-card__name">${esc(subject.name)} <span class="pill pill--brand" style="font-size:.6rem;vertical-align:middle">REVIX lessons</span></div>
             <div class="subject-card__meta">${plural(items.length, 'topic')} · ${lessonItems.length} full ${lessonItems.length === 1 ? 'lesson' : 'lessons'} · ${mastered} mastered</div>
           </div>
         </div>
@@ -98,7 +98,7 @@ export function renderSubjects() {
   <div class="note" style="margin-top:20px">
     ${icon('info')}
     <div>
-      <strong>About the curriculum.</strong> Your upload lists the school’s subjects for Years 10 and 11. It does not include the school’s topic sequence or exam boards. REVIX adds a separate GCSE topic map for every subject, plus full lessons for the core library. These are clearly labelled and are not your school’s scheme of work. <a href="#/curriculum">Import your topic lists</a> to add them to the map.
+      <strong>About the curriculum.</strong> Your upload lists the school’s subjects for Years 10 and 11. It does not include the school’s topic sequence or exam boards. REVIX adds full GCSE-style lessons for every subject, split across Year 10 and Year 11. These are clearly labelled and are not your school’s scheme of work. Content, set texts and case studies vary by exam board, so check your board’s specification. <a href="#/curriculum">Import your topic lists</a> to add extra topics.
     </div>
   </div>`;
 }
@@ -142,17 +142,15 @@ export function renderSubject(params) {
   const other = topics.filter((t) => t.year !== 10 && t.year !== 11);
   const schoolSubject = SUBJECTS.some((s) => s.id === subject.id);
   const hasLessons = lessonItems.length > 0;
-  const mapCount = topics.filter((t) => t.source === 'revix-map').length;
   const boardName = profile?.examBoards?.[subject.id] ? examBoardName(profile.examBoards[subject.id]) : null;
 
   const topicRow = (topic, index) => {
     const m = mastery.get(topic.id);
-    const isMap = topic.source === 'revix-map';
     const label = topic.outline ? 'Open outline' : m.status === 'not-started' ? 'Start' : m.nextStep.id === 'lesson' ? 'Continue' : m.nextStep.label;
     return `<a class="topic-row" href="#/topic/${topic.id}">
       <span class="topic-row__index">${String(index + 1).padStart(2, '0')}</span>
       <span>
-        <span class="topic-row__title">${esc(topic.title)} ${topic.outline ? `<span class="pill ${isMap ? 'pill--brand' : 'pill--amber'}">${isMap ? 'Topic map' : 'Outline'}</span>` : ''}</span>
+        <span class="topic-row__title">${esc(topic.title)} ${topic.outline ? '<span class="pill pill--amber">Imported outline</span>' : ''}</span>
         <span class="topic-row__sub">${esc(topic.subtitle ?? '')} · ${topic.outline ? `${topic.objectives.length} objectives` : `${topic.minutes ?? 20} min`}</span>
       </span>
       <span class="topic-row__right">
@@ -185,7 +183,7 @@ export function renderSubject(params) {
       <div>
         <div class="row row--wrap" style="gap:8px;margin-bottom:8px">
           <span class="pill pill--ghost">${esc(yearsLabel(subject))}</span>
-          <span class="pill pill--ghost">${hasLessons ? 'REVIX library' : mapCount ? 'REVIX topic map' : 'Imported outline'}</span>
+          <span class="pill pill--ghost">${hasLessons ? 'REVIX lessons' : 'Imported outline'}</span>
           ${boardName ? `<span class="pill pill--ghost">${esc(boardName)}</span>` : `<a class="pill pill--ghost" href="#/settings">Set exam board</a>`}
         </div>
         <div class="row" style="gap:12px">
@@ -221,7 +219,7 @@ export function renderSubject(params) {
       ${yearSectionsHtml}
       ${other.length ? `<section class="card"><div class="card__head"><div class="card__title">More topics</div></div><div class="topic-list">${other.map(topicRow).join('')}</div></section>` : ''}
 
-      <div class="note">${icon('info')}<div><strong>How mastery works here.</strong> Finishing a lesson is not mastery. Each topic needs a strong Skills Check, exam practice and a later review before it is marked mastered. Topic map entries do not count towards mastery until a full lesson is added.</div></div>
+      <div class="note">${icon('info')}<div><strong>How mastery works here.</strong> Finishing a lesson is not mastery. Each topic needs a strong Skills Check, exam practice and a later review before it is marked mastered. Imported outlines do not count towards mastery until a full lesson is added.</div></div>
     </div>
 
     <aside class="stack">
@@ -252,18 +250,18 @@ export function renderSubject(params) {
           <strong style="font-size:.9rem">${boardName ? esc(boardName) : 'Not set'}</strong>
           <a class="btn btn--sm btn--ghost" href="#/settings">${boardName ? 'Change' : 'Set board'}</a>
         </div>
-        <p class="tiny muted" style="margin:8px 0 0">This is the board you study. REVIX topic maps are broad GCSE areas; content, set texts and case studies vary by board and school. Check the board specification for the exact topic list.</p>
+        <p class="tiny muted" style="margin:8px 0 0">This is the board you study. REVIX lessons cover broad GCSE content; set texts, case studies and depth studies vary by board and school. Check the board specification for the exact topic list.</p>
       </section>
 
       <section class="card card--soft">
         <div class="card__title" style="margin-bottom:6px">Source</div>
         <div class="row row--wrap" style="gap:8px;margin-bottom:10px">
           ${schoolSubject
-            ? `<span class="source-badge">${icon('check')} School subject list</span>${hasLessons ? `<span class="source-badge source-badge--soft">${icon('book')} REVIX core lessons</span>` : ''}${mapCount ? `<span class="source-badge source-badge--soft">${icon('map')} REVIX topic map</span>` : ''}`
+            ? `<span class="source-badge">${icon('check')} School subject list</span>${hasLessons ? `<span class="source-badge source-badge--soft">${icon('book')} REVIX GCSE lessons</span>` : ''}`
             : `<span class="source-badge">${icon('upload')} Imported outline</span>`}
         </div>
         <p class="tiny muted" style="margin:0">${schoolSubject
-          ? `Your document confirms this subject.${hasLessons ? ' Full lessons are REVIX library content aligned to GCSE subject content.' : ''}${mapCount ? ' The topic map is broad GCSE content, not your school’s scheme of work.' : ' Your upload did not include its topics, so this page shows the school subject only.'}`
+          ? `Your document confirms this subject.${hasLessons ? ' Full lessons are REVIX content aligned to GCSE subject content.' : ' Your upload did not include its topics, so this page shows school subject outlines only.'} REVIX lessons are broad GCSE content, not your school’s scheme of work.`
           : 'This subject is not in your school’s uploaded subject list. It comes from a curriculum import, so REVIX does not label it as school content.'}</p>
       </section>
     </aside>

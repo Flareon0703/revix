@@ -2,8 +2,9 @@
  * REVIX GCSE topic map: Art and Design, Drama, Music, Photography,
  * Design and Technology and Food Preparation and Nutrition.
  *
- * Each row is [subjectId, year, title, summary, objectives].
- * These are broad topic-map entries, not exam-board-specific paper lists.
+ * Each row is [subjectId, year, title, summary, objectives] and is matched to
+ * full REVIX lesson content in the content-*.js files. They are broad GCSE
+ * areas, not exam-board-specific paper lists.
  */
 
 export const mapRows = [

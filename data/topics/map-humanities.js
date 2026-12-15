@@ -1,9 +1,9 @@
 /**
  * REVIX GCSE topic map: humanities.
  *
- * These rows are broad GCSE unit outlines, not exam-board specifications. They
- * become outline topics with objectives. They do not claim to be the school's
- * scheme of work.
+ * These rows are broad GCSE unit titles, not exam-board specifications. Each
+ * row is matched to full REVIX lesson content in the content-*.js files. They
+ * do not claim to be the school's scheme of work.
  */
 
 export const mapRows = [

@@ -50,9 +50,8 @@ function buildQuestion(def, id, { includeLinks = false, command = false } = {}) 
 
   if (type === 'short' || type === 'extended') {
     question.points = normalisePoints(rest.points);
-    if (def.marks == null) {
-      question.marks = question.points.reduce((sum, point) => sum + (point.marks ?? 1), 0);
-    }
+    // Marks always follow the marking points, so the declared total cannot drift.
+    question.marks = question.points.reduce((sum, point) => sum + (point.marks ?? 1), 0);
   }
   if (type === 'gap') {
     const accepts = rest.accepts ?? (rest.answer != null ? [rest.answer] : []);

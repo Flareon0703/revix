@@ -180,7 +180,7 @@ export function render(params) {
   const topic = topicById(params.topicId, store.state);
   if (!topic) return `<div class="empty"><h3>Topic not found</h3></div>`;
   if (topic.outline) {
-    return `<div class="quiz-card">${icon('info')} <p style="margin-top:8px">This topic is an outline and has no full lesson yet. <a href="#/topic/${topic.id}">Open the outline</a>.</p></div>`;
+    return `<div class="quiz-card">${icon('info')} <p style="margin-top:8px">This imported topic is an outline and has no full lesson yet. <a href="#/topic/${topic.id}">Open the outline</a>.</p></div>`;
   }
   const sections = topic.sections;
   const ts = topicState(topic.id);

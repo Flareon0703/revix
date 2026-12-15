@@ -1,7 +1,8 @@
 /**
  * REVIX vocational subject topic map.
- * Broad GCSE/vocational units with three objectives each. These are outline
- * topics, not full lessons and not exam-board-specific specifications.
+ * Broad GCSE/vocational units with three objectives each. Each row is matched
+ * to full REVIX lesson content in the content-*.js files and is not an
+ * exam-board-specific specification.
  */
 
 export const mapRows = [

@@ -1,9 +1,10 @@
 /**
  * REVIX GCSE topic map: modern foreign languages.
  *
- * These are broad outline topics with objectives, not full lessons and not
- * exam-board-specific topic lists. They avoid duplicating the full lesson
- * titles in french.js, german.js and spanish.js.
+ * These are broad topic titles with objectives, each matched to full REVIX
+ * lesson content in the content-*.js files. They are not exam-board-specific
+ * topic lists and avoid duplicating titles in french.js, german.js and
+ * spanish.js.
  */
 
 export const mapRows = [
