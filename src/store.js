@@ -7,7 +7,7 @@
 
 import { computeMastery } from './engines/mastery.js';
 import { levelInfo, syncAchievements, touchStreak, dayKey, XP } from './engines/progress.js';
-import { allTopics } from './curriculum.js';
+import { allTopics, SUBJECTS } from './curriculum.js';
 
 const ACCOUNTS_KEY = 'revix.accounts.v1';
 const STATE_PREFIX = 'revix.state.v1.';
@@ -94,6 +94,14 @@ export function listProfiles() {
 export function initStore() {
   const accounts = readLocal(ACCOUNTS_KEY, null);
   store.accounts = accounts ?? { profiles: [], activeId: null };
+  let migrated = false;
+  for (const profile of store.accounts.profiles) {
+    if (!profile.examBoards || typeof profile.examBoards !== 'object') {
+      profile.examBoards = {};
+      migrated = true;
+    }
+  }
+  if (migrated) writeLocal(ACCOUNTS_KEY, store.accounts);
   if (store.accounts.activeId) {
     store.state = loadState(store.accounts.activeId);
   }
@@ -101,13 +109,14 @@ export function initStore() {
   return Boolean(store.state);
 }
 
-export function createProfile({ name, year, accent = 'violet', subjects = [] }) {
+export function createProfile({ name, year, accent = 'violet', subjects = [], examBoards = {} }) {
   const profile = {
     id: uid('profile'),
     name: String(name || 'Learner').trim().slice(0, 40),
     year: Number(year) || 10,
     accent,
     subjects,
+    examBoards: examBoards && typeof examBoards === 'object' ? examBoards : {},
     createdAt: new Date().toISOString(),
   };
   store.accounts.profiles.push(profile);
@@ -350,6 +359,20 @@ export function importData(json, { replace = false } = {}) {
     store.state = migrate({ ...parsed.state, profileId: keepId }, keepId);
   } else if (store.state) {
     mergeInto(store.state, parsed.state);
+  }
+  if (parsed.profile && typeof parsed.profile === 'object') {
+    const validSubjects = new Set(SUBJECTS.map((s) => s.id));
+    const profilePatch = {};
+    if (parsed.profile.year === 10 || parsed.profile.year === 11) profilePatch.year = parsed.profile.year;
+    if (Array.isArray(parsed.profile.subjects)) {
+      profilePatch.subjects = parsed.profile.subjects.filter((id) => validSubjects.has(id));
+    }
+    if (parsed.profile.examBoards && typeof parsed.profile.examBoards === 'object' && !Array.isArray(parsed.profile.examBoards)) {
+      profilePatch.examBoards = Object.fromEntries(
+        Object.entries(parsed.profile.examBoards).filter(([subjectId, boardId]) => validSubjects.has(subjectId) && typeof boardId === 'string' && boardId),
+      );
+    }
+    if (Object.keys(profilePatch).length) updateProfile(profilePatch);
   }
   commit();
   return { ok: true };

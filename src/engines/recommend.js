@@ -28,6 +28,8 @@ function readableDays(days) {
  * @param {{ now?: Date, limit?: number }} opts
  */
 export function recommendNext(state, topics, opts = {}) {
+  // Topic map and imported outlines have no lesson to continue or check yet.
+  topics = topics.filter((t) => !t.outline);
   const now = opts.now ?? new Date();
   const limit = opts.limit ?? 4;
   const out = [];
@@ -222,7 +224,7 @@ function labelForSubject(topics, subject) {
 }
 
 export function nextUnstartedTopic(topics, state, subject, now = new Date()) {
-  const pool = topics.filter((t) => !subject || t.subject === subject);
+  const pool = topics.filter((t) => !t.outline && (!subject || t.subject === subject));
   const candidates = pool.filter((t) => {
     const ts = state.topics?.[t.id];
     return !ts?.lesson?.startedAt && !(ts?.skills ?? []).length;

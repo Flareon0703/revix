@@ -2,7 +2,7 @@ import {
   esc, icon, ring, progressBar, masteryPill, pageHead, stat, formatDate, formatMinutes, subjectIcon, plural,
 } from '../ui.js';
 import { store, activeProfile, masteryOf } from '../store.js';
-import { SUBJECTS, allTopics } from '../curriculum.js';
+import { SUBJECTS, lessonTopics } from '../curriculum.js';
 import { levelInfo, ACHIEVEMENTS, dayKey, weekDays, DAY_MS } from '../engines/progress.js';
 import { STATUS_ORDER, masteryDistribution } from '../engines/mastery.js';
 import { retentionEstimate } from '../engines/srs.js';
@@ -10,7 +10,7 @@ import { retentionEstimate } from '../engines/srs.js';
 export function render() {
   const state = store.state;
   const profile = activeProfile();
-  const topics = allTopics(state);
+  const topics = lessonTopics(state);
   const info = levelInfo(state.xp ?? 0);
   const mastery = topics.map((t) => ({ topic: t, m: masteryOf(t) }));
   const dist = masteryDistribution(mastery.map((m) => ({ status: m.m.status })));

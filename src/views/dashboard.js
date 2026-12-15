@@ -3,7 +3,7 @@ import {
   relativeDay, formatDate, rerender,
 } from '../ui.js';
 import { store, activeProfile, claimMission, claimChallenge, masteryOf } from '../store.js';
-import { SUBJECTS, allTopics, subjectById } from '../curriculum.js';
+import { SUBJECTS, allTopics, lessonTopics, subjectById } from '../curriculum.js';
 import { levelInfo, dailyMissions, weeklyChallenge, weekDays, todayStats, ACHIEVEMENTS, dayKey } from '../engines/progress.js';
 import { recommendNext } from '../engines/recommend.js';
 import { isDue, dueLabel } from '../engines/srs.js';
@@ -17,7 +17,7 @@ function greeting(date = new Date()) {
 }
 
 function subjectProgress(subject, state, topics) {
-  const items = topics.filter((t) => t.subject === subject.id);
+  const items = topics.filter((t) => t.subject === subject.id && !t.outline);
   if (!items.length) return { total: 0, mastered: 0, avg: 0, items };
   const mastery = items.map((t) => masteryOf(t));
   return {
@@ -32,9 +32,10 @@ export function render() {
   const state = store.state;
   const profile = activeProfile();
   const topics = allTopics(state);
+  const lessons = lessonTopics(state);
   const info = levelInfo(state.xp ?? 0);
   const today = todayStats(state);
-  const recs = recommendNext(state, topics, { limit: 4 });
+  const recs = recommendNext(state, lessons, { limit: 4 });
   const next = recs[0] ?? null;
   const missions = dailyMissions(state);
   const challenge = weeklyChallenge(state);
@@ -42,7 +43,7 @@ export function render() {
   const week = weekDays(new Date(), state);
   const maxXp = Math.max(10, ...week.map((d) => d.xp));
 
-  const allMastery = topics.map((t) => ({ topic: t, m: masteryOf(t) }));
+  const allMastery = lessons.map((t) => ({ topic: t, m: masteryOf(t) }));
   const dist = masteryDistribution(allMastery.map((x) => ({ status: x.m.status })));
   const studied = allMastery.filter((x) => x.m.status !== 'not-started');
   const overall = studied.length
@@ -110,7 +111,7 @@ export function render() {
 
   <div class="grid grid--4" style="margin-top:16px">
     ${stat('Learning now', String(dist.learning + dist.developing), `${dist['nearly-mastered']} nearly mastered`, 'play')}
-    ${stat('Average mastery', `${overall}%`, `${studied.length} of ${topics.length} topics started`, 'target')}
+    ${stat('Average mastery', `${overall}%`, `${studied.length} of ${lessons.length} lessons started`, 'target')}
     ${stat('Today', `${today.xp ?? 0} XP`, `${today.sections ?? 0} sections · ${today.questions ?? 0} questions`, 'bolt')}
     ${stat('Weekly challenge', `${challenge.progress}/${challenge.target}`, challenge.claimed ? 'Complete this week' : `${challenge.pct}% there`, 'trophy')}
   </div>
@@ -141,16 +142,17 @@ export function render() {
         <div class="subj-grid">
           ${librarySubjects.map((subject) => {
             const p = subjectProgress(subject, state, topics);
+            const mapCount = topics.filter((t) => t.subject === subject.id && t.outline).length;
             return `<a class="subject-card ${subject.tone}" href="#/subject/${subject.id}">
               <div class="subject-card__top">
                 ${subjectIcon(subject)}
                 <div>
                   <div class="subject-card__name">${esc(subject.name)}</div>
-                  <div class="subject-card__meta">${p.mastered} of ${p.total} mastered</div>
+                  <div class="subject-card__meta">${p.total ? `${p.mastered} of ${p.total} lessons mastered` : `${mapCount} topic map entries`}</div>
                 </div>
               </div>
               <div class="subject-card__bar"><span style="width:${p.avg}%"></span></div>
-              <div class="subject-card__foot"><span>${p.avg}% average mastery</span><span class="row" style="gap:4px">Open ${icon('chevronRight')}</span></div>
+              <div class="subject-card__foot"><span>${p.total ? `${p.avg}% average mastery` : 'Topic map only'}</span><span class="row" style="gap:4px">Open ${icon('chevronRight')}</span></div>
             </a>`;
           }).join('')}
           <a class="subject-card subject-card--soon" href="#/curriculum">

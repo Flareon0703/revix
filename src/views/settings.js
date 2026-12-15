@@ -5,7 +5,7 @@ import {
   store, activeProfile, updateProfile, createProfile, switchProfile, listProfiles,
   deleteActiveProfile, resetProgress, exportData, importData, mutate,
 } from '../store.js';
-import { SUBJECTS, SCHOOL_SOURCE, allTopics, parseCurriculumCsv, makeCustomTopic, topicsForSubject } from '../curriculum.js';
+import { SUBJECTS, SCHOOL_SOURCE, allTopics, parseCurriculumCsv, makeCustomTopic } from '../curriculum.js';
 import { levelInfo } from '../engines/progress.js';
 import { computeMastery } from '../engines/mastery.js';
 import { geminiConfigured, verifyGeminiKey } from '../engines/gemini.js';
@@ -13,6 +13,7 @@ import {
   readGeminiKey, saveGeminiKey, clearGeminiKey, looksLikeGeminiKey, geminiKeyStatus,
 } from '../engines/api-key.js';
 import { GEMINI_MODEL } from '../config.js';
+import { EXAM_BOARDS } from '../../data/exam-boards.js';
 
 const ACCENTS = [
   { id: 'violet', colour: 'linear-gradient(135deg,#6a4bff,#9b5cff)', level: 1, name: 'Violet' },
@@ -21,6 +22,13 @@ const ACCENTS = [
   { id: 'amber', colour: 'linear-gradient(135deg,#ffb020,#ff6a5c)', level: 8, name: 'Amber' },
   { id: 'blue', colour: 'linear-gradient(135deg,#3b82f6,#6a4bff)', level: 12, name: 'Blue' },
 ];
+
+function examBoardFields(profile, subjects) {
+  if (!subjects.length) {
+    return '<p class="small muted" style="margin:0">You have no subjects selected yet. Pick subjects in the Your subjects card above.</p>';
+  }
+  return `<div class="stack" style="gap:10px">${subjects.map((s) => `<div class="field" style="margin:0"><label for="board-${s.id}">${esc(s.name)}</label><select class="select" data-exam-board="${s.id}" id="board-${s.id}"><option value="">Not set</option>${EXAM_BOARDS.map((b) => `<option value="${b.id}" ${profile?.examBoards?.[s.id] === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>`).join('')}</div>`;
+}
 
 export function renderSettings() {
   const state = store.state;
@@ -32,6 +40,8 @@ export function renderSettings() {
   const geminiOn = geminiStatus.active;
   const hasKey = geminiStatus.hasKey;
   const maskedKey = geminiStatus.masked;
+  const selectedSubjects = SUBJECTS.filter((s) => (profile?.subjects ?? []).includes(s.id));
+  const boardsSet = selectedSubjects.filter((s) => profile?.examBoards?.[s.id]).length;
 
   return `${pageHead('Account', 'Settings', 'Your profile, your data and how REVIX behaves.', `<a class="btn btn--ghost" href="#/curriculum">${icon('book')} Curriculum</a>`)}
 
@@ -41,7 +51,7 @@ export function renderSettings() {
         ${avatar(profile?.name, profile?.accent, 'avatar--lg')}
         <div style="flex:1">
           <div class="card__title">${esc(profile?.name ?? 'Learner')}</div>
-          <div class="card__sub">Year ${profile?.year ?? 10} · Level ${info.level} · ${esc(info.title)}</div>
+          <div class="card__sub"><span data-profile-year-label>Year ${profile?.year ?? 10}</span> · Level ${info.level} · ${esc(info.title)}</div>
         </div>
         <button class="btn btn--sm btn--ghost" data-edit-profile>${icon('edit')} Edit</button>
       </div>
@@ -49,20 +59,12 @@ export function renderSettings() {
         <label>Display name</label>
         <input class="input" data-profile-name value="${esc(profile?.name ?? '')}" maxlength="40">
       </div>
-      <div class="grid grid--2" style="gap:10px">
-        <div class="field"><label>Year group</label>
-          <select class="select" data-profile-year>
-            <option value="10" ${profile?.year === 10 ? 'selected' : ''}>Year 10</option>
-            <option value="11" ${profile?.year === 11 ? 'selected' : ''}>Year 11</option>
-          </select>
-        </div>
-        <div class="field"><label>Profile accent</label>
-          <div class="accent-row">
-            ${ACCENTS.map((a) => {
-              const unlocked = info.level >= a.level;
-              return `<button class="accent-swatch ${profile?.accent === a.id ? 'is-active' : ''}" style="background:${a.colour}" data-accent="${a.id}" ${unlocked ? '' : 'disabled'} title="${unlocked ? a.name : `Unlocks at level ${a.level}`}" aria-label="${a.name}${unlocked ? '' : ` locked until level ${a.level}`}">${unlocked ? '' : icon('lock')}</button>`;
-            }).join('')}
-          </div>
+      <div class="field"><label>Profile accent</label>
+        <div class="accent-row">
+          ${ACCENTS.map((a) => {
+            const unlocked = info.level >= a.level;
+            return `<button class="accent-swatch ${profile?.accent === a.id ? 'is-active' : ''}" style="background:${a.colour}" data-accent="${a.id}" ${unlocked ? '' : 'disabled'} title="${unlocked ? a.name : `Unlocks at level ${a.level}`}" aria-label="${a.name}${unlocked ? '' : ` locked until level ${a.level}`}">${unlocked ? '' : icon('lock')}</button>`;
+          }).join('')}
         </div>
       </div>
       <p class="tiny muted">Accents unlock as you level. Cosmetic only: they do not affect learning.</p>
@@ -72,7 +74,7 @@ export function renderSettings() {
       <p class="tiny muted">Useful on a shared computer. Each learner has a separate profile and progress.</p>
       <div class="stack" style="gap:6px;margin-bottom:10px">
         ${profiles.map((p) => `<div class="row row--between" style="padding:8px 10px;border:1px solid ${p.id === profile?.id ? 'var(--brand)' : 'var(--line)'};border-radius:11px">
-          <span class="row" style="gap:8px">${avatar(p.name, p.accent)}<span><strong style="font-size:.84rem;display:block">${esc(p.name)}</strong><span class="tiny muted">Year ${p.year}</span></span></span>
+          <span class="row" style="gap:8px">${avatar(p.name, p.accent)}<span><strong style="font-size:.84rem;display:block">${esc(p.name)}</strong><span class="tiny muted" data-profile-row-year="${p.id}">Year ${p.year}</span></span></span>
           ${p.id === profile?.id ? '<span class="pill pill--brand">Active</span>' : `<button class="btn btn--sm btn--ghost" data-switch="${p.id}">Switch</button>`}
         </div>`).join('')}
       </div>
@@ -80,6 +82,30 @@ export function renderSettings() {
     </section>
 
     <div class="stack">
+      <section class="card">
+        <div class="card__head"><div><div class="card__title">Study year</div><div class="card__sub">Change your year group. Your progress is kept.</div></div><span class="pill pill--brand" data-year-pill>Year ${profile?.year ?? 10}</span></div>
+        <div class="year-tabs" style="width:100%">
+          <button type="button" class="${profile?.year === 10 ? 'is-active' : ''}" data-set-year="10" style="flex:1">Year 10</button>
+          <button type="button" class="${profile?.year === 11 ? 'is-active' : ''}" data-set-year="11" style="flex:1">Year 11</button>
+        </div>
+        <p class="tiny muted" style="margin:10px 0 0">Your year label changes, and your year’s topics appear first in each subject.</p>
+      </section>
+
+      <section class="card">
+        <div class="card__head"><div><div class="card__title">Your subjects</div><div class="card__sub">Pick the subjects you study. Exam board settings follow this list.</div></div><span class="pill pill--slate" data-subjects-count>${selectedSubjects.length} selected</span></div>
+        <div class="subject-pick">
+          ${SUBJECTS.map((s) => `<button type="button" class="${(profile?.subjects ?? []).includes(s.id) ? 'is-on' : ''}" data-settings-subject="${s.id}">${esc(s.name)}</button>`).join('')}
+        </div>
+        <p class="tiny muted" style="margin:10px 0 0">All ${SUBJECTS.length} subjects stay in your curriculum map. This list controls which subjects appear first and which exam boards are shown.</p>
+      </section>
+
+      <section class="card">
+        <div class="card__head"><div><div class="card__title">Exam boards</div><div class="card__sub">Set the board for each subject you study</div></div><span class="pill pill--slate" data-boards-set>${boardsSet} of ${selectedSubjects.length} set</span></div>
+        <p class="small muted">This records the board you study. REVIX topic maps are broad GCSE areas; content and set texts vary by board and school. Check your board’s specification for the exact topic list.</p>
+        <div data-exam-board-fields>${examBoardFields(profile, selectedSubjects)}</div>
+        <p class="tiny muted" style="margin:10px 0 0">You can change this at any time.</p>
+      </section>
+
       <section class="card">
         <div class="card__head"><div><div class="card__title">Experience</div><div class="card__sub">Small settings that make REVIX easier to use</div></div></div>
         <div class="settings-row">
@@ -151,7 +177,7 @@ export function renderSettings() {
         <ul class="fact-list">
           <li>No REVIX account is sent to a server. Progress stays in this browser.</li>
           <li>No advertising, tracking pixels or third-party analytics.</li>
-          <li>Only a display name, year group and optional Gemini key are stored. Use a first name or nickname.</li>
+          <li>Your profile stores a display name, year group, selected subjects, exam boards, accent and optional Gemini key. Use a first name or nickname.</li>
           <li>Exports contain everything in the profile, so store backups somewhere private.</li>
           <li>${geminiOn ? 'Gemini is connected with a key saved in this browser. General tutor questions and lesson context are sent to Google Gemini. Work on active questions stays local.' : 'Tutor answers come from the local lesson content. No external AI service is connected.'}</li>
           <li>Your Gemini key, if you add one, is stored in this browser only. It is not in the code, the repository or a progress export.</li>
@@ -169,6 +195,64 @@ export function bindSettings(root) {
       mutate((draft) => { draft.settings[key] = !draft.settings[key]; });
       document.documentElement.classList.toggle('reduce-motion', Boolean(store.state.settings.reduceMotion));
       rerender();
+    });
+  });
+
+  const refreshBoardCount = () => {
+    const profile = activeProfile();
+    const selected = SUBJECTS.filter((s) => (profile?.subjects ?? []).includes(s.id));
+    const set = selected.filter((s) => profile?.examBoards?.[s.id]).length;
+    const pill = root.querySelector('[data-boards-set]');
+    if (pill) pill.textContent = `${set} of ${selected.length} set`;
+  };
+  const bindExamBoards = (scope = root) => {
+    scope.querySelectorAll('[data-exam-board]').forEach((select) => {
+      select.addEventListener('change', () => {
+        const subjectId = select.dataset.examBoard;
+        const subjectName = SUBJECTS.find((s) => s.id === subjectId)?.name ?? 'Subject';
+        const examBoards = { ...(activeProfile()?.examBoards ?? {}) };
+        if (select.value) examBoards[subjectId] = select.value;
+        else delete examBoards[subjectId];
+        updateProfile({ examBoards });
+        refreshBoardCount();
+        toast(select.value ? `${subjectName} exam board set.` : `${subjectName} exam board cleared.`);
+      });
+    });
+  };
+  bindExamBoards(root);
+
+  root.querySelectorAll('[data-set-year]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const year = Number(btn.dataset.setYear);
+      const profile = activeProfile();
+      if (profile?.year === year) return;
+      updateProfile({ year });
+      root.querySelectorAll('[data-set-year]').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.setYear) === year));
+      const yearPill = root.querySelector('[data-year-pill]');
+      if (yearPill) yearPill.textContent = `Year ${year}`;
+      const yearLabel = root.querySelector('[data-profile-year-label]');
+      if (yearLabel) yearLabel.textContent = `Year ${year}`;
+      const rowYear = root.querySelector(`[data-profile-row-year="${profile?.id}"]`);
+      if (rowYear) rowYear.textContent = `Year ${year}`;
+      toast(`Study year set to Year ${year}.`);
+    });
+  });
+
+  root.querySelectorAll('[data-settings-subject]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.settingsSubject;
+      const current = [...(activeProfile()?.subjects ?? [])];
+      const next = current.includes(id) ? current.filter((s) => s !== id) : [...current, id];
+      updateProfile({ subjects: next });
+      btn.classList.toggle('is-on', next.includes(id));
+      const countPill = root.querySelector('[data-subjects-count]');
+      if (countPill) countPill.textContent = `${next.length} selected`;
+      const fields = root.querySelector('[data-exam-board-fields]');
+      if (fields) {
+        fields.innerHTML = examBoardFields(activeProfile(), SUBJECTS.filter((s) => next.includes(s.id)));
+        bindExamBoards(fields);
+      }
+      refreshBoardCount();
     });
   });
 
@@ -231,9 +315,8 @@ export function bindSettings(root) {
 
   root.querySelector('[data-save-profile]')?.addEventListener('click', () => {
     const name = root.querySelector('[data-profile-name]')?.value.trim();
-    const year = Number(root.querySelector('[data-profile-year]')?.value);
     if (!name) { toast('Add a display name first.'); return; }
-    updateProfile({ name, year });
+    updateProfile({ name });
     toast('Profile saved.');
     rerender();
   });
@@ -341,20 +424,22 @@ export function renderCurriculum() {
   const state = store.state;
   const topics = allTopics(state);
   const libraryCount = topics.filter((t) => !t.outline).length;
+  const mapCount = topics.filter((t) => t.outline && t.source === 'revix-map').length;
   const imported = state.customTopics ?? [];
 
-  return `${pageHead('Curriculum', 'Curriculum and imports', 'Your school’s subject offer is the source of truth. The lesson library is clearly separate.', `<a class="btn btn--ghost" href="#/subjects">${icon('arrowLeft')} Subjects</a>`)}
+  return `${pageHead('Curriculum', 'Curriculum and imports', 'Your school’s subject offer is the source of truth. The topic map and lesson library are clearly separate.', `<a class="btn btn--ghost" href="#/subjects">${icon('arrowLeft')} Subjects</a>`)}
 
   <div class="grid" style="grid-template-columns:1.25fr .9fr">
     <section class="card">
       <div class="card__head"><div><div class="card__title">${esc(SCHOOL_SOURCE.name)}</div><div class="card__sub">${esc(SCHOOL_SOURCE.scope)}</div></div><span class="source-badge">${icon('check')} School source</span></div>
-      <p class="small muted">The upload lists ${SUBJECTS.length} subjects taught in Year 10 and Year 11. It does not include the topic sequence or objectives. The REVIX core library adds separate GCSE-aligned lessons for every subject.</p>
+      <p class="small muted">The upload lists ${SUBJECTS.length} subjects taught in Year 10 and Year 11. It does not include the school’s topic sequence or objectives. REVIX adds a separate GCSE topic map for every subject (outlines with objectives) and a core library of ${libraryCount} full lessons.</p>
       <div class="callout callout--exam" style="margin:14px 0">
         <span class="callout__icon">${icon('info')}</span>
         <div><h4>What is missing from the upload</h4><ul style="margin:6px 0 0;padding-left:18px;font-size:.84rem">${SCHOOL_SOURCE.missing.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>
       </div>
       <div class="row row--wrap" style="gap:8px">
-        <span class="source-badge">${icon('book')} ${libraryCount} REVIX core topics</span>
+        <span class="source-badge">${icon('book')} ${libraryCount} REVIX core lessons</span>
+        <span class="source-badge source-badge--soft">${icon('map')} ${mapCount} topic map entries</span>
         <span class="source-badge source-badge--soft">${icon('plus')} ${imported.length} imported topic${imported.length === 1 ? '' : 's'}</span>
       </div>
     </section>
@@ -377,17 +462,24 @@ Biology,Cell transport,Diffusion; Osmosis; Active transport"></textarea>
     <div class="card__head"><div><div class="card__title">Subject coverage</div><div class="card__sub">${SUBJECTS.length} subjects from your school document</div></div></div>
     <div style="overflow-x:auto">
       <table class="curr-table">
-        <thead><tr><th>Subject</th><th>Years</th><th class="num">Core topics</th><th class="num">Imported</th><th>Source</th></tr></thead>
+        <thead><tr><th>Subject</th><th>Years</th><th class="num">Lessons</th><th class="num">Topic map</th><th class="num">Imported</th><th>Source</th></tr></thead>
         <tbody>
           ${SUBJECTS.map((s) => {
             const core = topics.filter((t) => t.subject === s.id && !t.outline).length;
+            const map = topics.filter((t) => t.subject === s.id && t.outline && t.source === 'revix-map').length;
             const custom = imported.filter((t) => t.subject === s.id).length;
+            const sourcePill = core
+              ? '<span class="pill pill--teal">Library</span>'
+              : map
+                ? '<span class="pill pill--amber">Topic map</span>'
+                : '<span class="pill pill--slate">Map only</span>';
             return `<tr>
               <td><span class="row" style="gap:8px"><span class="subj-icon ${s.tone}" style="width:28px;height:28px;border-radius:9px;font-size:.7rem">${esc(s.code)}</span><strong>${esc(s.name)}</strong></span></td>
               <td class="tiny muted">${s.years.join(' & ')}</td>
               <td class="num">${core || '—'}</td>
+              <td class="num">${map || '—'}</td>
               <td class="num">${custom || '—'}</td>
-              <td>${core ? '<span class="pill pill--teal">Library</span>' : '<span class="pill pill--slate">Map only</span>'}</td>
+              <td>${sourcePill}</td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -408,7 +500,7 @@ Biology,Cell transport,Diffusion; Osmosis; Active transport"></textarea>
     </div>
   </section>` : ''}
 
-  <div class="note" style="margin-top:20px">${icon('info')}<div><strong>Why the two layers are separate.</strong> Your school document defines which subjects are taught. The REVIX core library supplies example lessons aligned to GCSE subject content. It is labelled as REVIX content everywhere, so it is never mistaken for your school’s own scheme of work.</div></div>`;
+  <div class="note" style="margin-top:20px">${icon('info')}<div><strong>Why the layers are separate.</strong> Your school document defines which subjects are taught. The REVIX topic map adds broad GCSE topic outlines. The REVIX core library supplies full example lessons aligned to GCSE subject content. Both are labelled as REVIX content everywhere, so they are never mistaken for your school’s own scheme of work.</div></div>`;
 }
 
 export function bindCurriculum(root) {
@@ -455,11 +547,11 @@ export function bindCurriculum(root) {
 
 const onboard = {
   step: 1, name: '', year: 10, subjects: ['maths', 'biology', 'chemistry', 'physics'],
-  accent: 'violet', error: '', key: '', keyFeedback: '',
+  accent: 'violet', error: '', key: '', keyFeedback: '', examBoards: {},
 };
 
 export function renderOnboarding() {
-  const progressDots = [1, 2, 3, 4].map((n) => `<span class="${onboard.step >= n ? 'is-on' : ''}"></span>`).join('');
+  const progressDots = [1, 2, 3, 4, 5].map((n) => `<span class="${onboard.step >= n ? 'is-on' : ''}"></span>`).join('');
   const coreSubjects = SUBJECTS.filter((s) => s.library);
 
   const stepBody = () => {
@@ -482,7 +574,7 @@ export function renderOnboarding() {
         <div class="subject-pick" data-ob-subjects>
           ${coreSubjects.map((s) => `<button type="button" class="${onboard.subjects.includes(s.id) ? 'is-on' : ''}" data-ob-subject="${s.id}">${esc(s.name)}</button>`).join('')}
         </div>
-        <div class="note" style="margin-top:14px">${icon('info')}<div>Your school document lists ${SUBJECTS.length} subjects. REVIX core lessons now cover all ${coreSubjects.length} of them. These lessons are REVIX content, not your school’s scheme of work.</div></div>`;
+        <div class="note" style="margin-top:14px">${icon('info')}<div>Your school document lists ${SUBJECTS.length} subjects. REVIX now has a topic map for every subject and full lessons for ${coreSubjects.length} of them. This is REVIX content, not your school’s scheme of work.</div></div>`;
     }
     if (onboard.step === 3) {
       return `<p class="small muted">Choose a colour for your profile. More unlock as you level up.</p>
@@ -493,6 +585,14 @@ export function renderOnboarding() {
           <div class="card__title" style="margin-bottom:6px">Ready, ${esc(onboard.name || 'learner')}</div>
           <p class="small muted" style="margin:0">Year ${onboard.year} · ${onboard.subjects.length} subjects selected · ${SUBJECTS.length} subjects in your school curriculum.</p>
         </div>`;
+    }
+    if (onboard.step === 4) {
+      const chosen = SUBJECTS.filter((s) => onboard.subjects.includes(s.id));
+      return `<p class="small muted">Set the exam board for each subject you picked. This is optional. You can change it later in Settings.</p>
+        ${chosen.length
+          ? `<div class="stack" style="gap:10px">${chosen.map((s) => `<div class="field" style="margin:0"><label for="ob-board-${s.id}">${esc(s.name)}</label><select class="select" data-ob-board="${s.id}" id="ob-board-${s.id}"><option value="">Not sure / not set</option>${EXAM_BOARDS.map((b) => `<option value="${b.id}" ${onboard.examBoards[s.id] === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>`).join('')}</div>`
+          : '<p class="small muted">No subjects selected. Go back and pick at least one.</p>'}
+        <div class="note" style="margin-top:14px">${icon('info')}<div>REVIX topic maps are broad GCSE areas, not board-specific specifications. Content varies by board and school. The board setting records what you study.</div></div>`;
     }
     return `<p class="small muted">REVIX works without a key. The built-in tutor answers from your lessons. If you want fuller answers, connect your own Google Gemini key. This step is optional.</p>
       <div class="callout callout--exam" style="margin:14px 0">
@@ -537,14 +637,14 @@ export function renderOnboarding() {
     </div>
     <div class="onboard__form">
       <div class="onboard__form-inner">
-        <div class="onboard__step">Step ${onboard.step} of 4</div>
-        <h2>${onboard.step === 1 ? 'Let’s set you up' : onboard.step === 2 ? 'Pick your subjects' : onboard.step === 3 ? 'Make it yours' : 'Connect AI tutor'}</h2>
+        <div class="onboard__step">Step ${onboard.step} of 5</div>
+        <h2>${onboard.step === 1 ? 'Let’s set you up' : onboard.step === 2 ? 'Pick your subjects' : onboard.step === 3 ? 'Make it yours' : onboard.step === 4 ? 'Exam boards' : 'Connect AI tutor'}</h2>
         <div class="onboard__dots">${progressDots}</div>
         ${onboard.error ? `<p class="error-text">${esc(onboard.error)}</p>` : ''}
         ${stepBody()}
         <div class="onboard__actions">
           ${onboard.step > 1 ? '<button class="btn btn--ghost" data-ob-back>Back</button>' : ''}
-          <button class="btn btn--primary" style="flex:1" data-ob-next>${onboard.step === 4 ? 'Start learning' : 'Continue'} ${icon('arrowRight')}</button>
+          <button class="btn btn--primary" style="flex:1" data-ob-next>${onboard.step === 5 ? 'Start learning' : 'Continue'} ${icon('arrowRight')}</button>
         </div>
         <p class="hint" style="margin-top:14px">You can change all of this later in Settings.</p>
       </div>
@@ -576,6 +676,9 @@ export function bindOnboarding(root) {
   root.querySelectorAll('[data-ob-accent]').forEach((btn) => btn.addEventListener('click', () => {
     onboard.accent = btn.dataset.obAccent;
     rerender();
+  }));
+  root.querySelectorAll('[data-ob-board]').forEach((select) => select.addEventListener('change', () => {
+    onboard.examBoards[select.dataset.obBoard] = select.value;
   }));
 
   root.querySelector('[data-ob-test-key]')?.addEventListener('click', async () => {
@@ -622,7 +725,7 @@ export function bindOnboarding(root) {
       rerender();
       return;
     }
-    if (onboard.step < 4) {
+    if (onboard.step < 5) {
       onboard.step += 1;
       onboard.error = '';
       rerender();
@@ -634,15 +737,20 @@ export function bindOnboarding(root) {
       if (saveGeminiKey(key)) toast(geminiConfigured(key) ? 'Gemini key saved on this device.' : 'Key saved. Test it in Settings.');
       else toast('Could not save the key in this browser. You can add it later in Settings.');
     }
+    const examBoards = Object.fromEntries(
+      Object.entries(onboard.examBoards).filter(([id, board]) => board && onboard.subjects.includes(id)),
+    );
     createProfile({
       name: onboard.name,
       year: onboard.year,
       accent: onboard.accent,
       subjects: onboard.subjects,
+      examBoards,
     });
     onboard.step = 1;
     onboard.key = '';
     onboard.keyFeedback = '';
+    onboard.examBoards = {};
     location.hash = '#/dashboard';
     document.dispatchEvent(new CustomEvent('revix:boot'));
   });

@@ -7,7 +7,8 @@ REVIX is a GCSE learning and revision platform for Year 10 and Year 11. It teach
 ## What is in the app
 
 - **25 school subjects** from the uploaded Key Stage 4 curriculum document.
-- **50 full topics** across all 25 subjects. The REVIX core library now has lessons for every subject in the school offer.
+- **50 full topics** across all 25 subjects. The REVIX core library has full lessons for every subject in the school offer.
+- **A GCSE topic map** with 212 outline topics across all 25 subjects, split by Year 10 and Year 11. Each entry has a summary and three objectives.
 - **Interactive lessons** with worked examples, diagrams, key terms, common mistakes, inline checks and saved progress.
 - **Skills Checks** with mark-scheme feedback, not just a percentage.
 - **GCSE-style exam practice** with command words, mark allocations and model answers.
@@ -18,10 +19,13 @@ REVIX is a GCSE learning and revision platform for Year 10 and Year 11. It teach
 - **XP, levels, streaks, daily missions, weekly challenges and achievements.**
 - **A built-in tutor** that answers from lesson content, gives hints and refuses to hand over answers. It can optionally connect to Google Gemini with a key the learner saves in the browser.
 - **Local profiles** with export and import. No REVIX server, no tracking, no ads.
+- **Year and exam board settings** in Settings and during first start. Each learner can set their year and an exam board for every subject they study.
 
 ## Curriculum source
 
 The uploaded document `Key Stage 4 - Years 10 and 11.pdf` lists the 25 subjects that the school offers in Years 10 and 11. It does not include topics, objectives or exam boards. REVIX stores all 25 subjects as the school source. The **REVIX core library** adds separate GCSE-aligned topics for every subject and is labelled as REVIX content in the interface, so it is not mistaken for the school's own scheme of work.
+
+A separate **REVIX topic map** adds 212 broad GCSE topic outlines, split across Year 10 and Year 11 for every subject. Topic map entries have a summary and objectives. They are outlines, not full lessons, and they do not claim to be the school's scheme of work. Content, set texts and case studies vary by exam board and school, so always check the board's specification. The curriculum screen shows full lessons, topic map entries and imported topics separately.
 
 The curriculum screen can import a CSV outline with these columns:
 
@@ -31,6 +35,12 @@ Mathematics,10,Surds,Simplify and calculate with surds,Use surd rules; Rationali
 ```
 
 Imported topics are labelled as school curriculum outlines. They do not pretend to have lessons.
+
+## Year and exam boards
+
+Learners can change their year in **Settings → Study year**. Changing year keeps progress and shows that year's topics first in each subject.
+
+Learners can set an exam board for each of their subjects during first start or in **Settings → Exam boards**. The setting is stored on the profile as `examBoards[subjectId]`. It records the board the learner studies. It does not change the lesson content. REVIX topic maps are broad GCSE areas and do not claim to be board-specific specifications. History periods, English set texts, religious studies options and geography case studies vary by board and school; check the board's specification for the exact topic list.
 
 ## Connect Google Gemini (optional)
 

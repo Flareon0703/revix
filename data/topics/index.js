@@ -23,6 +23,7 @@ import { businessTopics } from './business.js';
 import { hospitalityTopics } from './hospitality.js';
 import { sociologyTopics } from './sociology.js';
 import { btecSportTopics } from './btec-sport.js';
+import { topicMap } from './map.js';
 
 export const TOPICS = [
   ...mathsTopics,
@@ -50,4 +51,5 @@ export const TOPICS = [
   ...hospitalityTopics,
   ...sociologyTopics,
   ...btecSportTopics,
+  ...topicMap,
 ];

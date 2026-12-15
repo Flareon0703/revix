@@ -226,23 +226,28 @@ function nextStepCopy(mastery) {
 }
 
 function outlineView({ topic, subject, ts, mastery }) {
+  const isMap = topic.source === 'revix-map';
   return `
   <div class="row tiny muted" style="margin-bottom:12px"><a href="#/subjects">Subjects</a> ${icon('chevronRight')} <a href="#/subject/${topic.subject}">${esc(subject.name)}</a></div>
   <header class="topic-head">
     <div class="topic-head__main">
-      <span class="eyebrow">${esc(subject.name)} · imported topic</span>
+      <span class="eyebrow">${esc(subject.name)} · ${isMap ? 'REVIX topic map' : 'imported topic'}</span>
       <h1>${esc(topic.title)}</h1>
-      <p class="muted" style="margin-top:6px">This topic is in your curriculum map. Its lesson content has not been imported.</p>
-      <div class="topic-head__meta"><span class="pill pill--amber">${icon('info')} Outline only</span>${topic.objectives.length ? `<span class="pill">${topic.objectives.length} objectives</span>` : ''}</div>
+      <p class="muted" style="margin-top:6px">${isMap
+        ? 'This topic is in the REVIX GCSE topic map. It gives you objectives to guide revision. Full lesson content has not been written for this topic yet.'
+        : 'This topic is in your curriculum map. Its lesson content has not been imported.'}</p>
+      <div class="topic-head__meta"><span class="pill ${isMap ? 'pill--brand' : 'pill--amber'}">${icon('info')} ${isMap ? 'Topic map' : 'Outline only'}</span>${topic.objectives.length ? `<span class="pill">${topic.objectives.length} objectives</span>` : ''}</div>
     </div>
   </header>
   <div class="grid grid--2" style="margin-top:20px">
     <section class="card">
-      <div class="card__head"><div><div class="card__title">Objectives from your import</div><div class="card__sub">Use these to guide your own study</div></div></div>
+      <div class="card__head"><div><div class="card__title">${isMap ? 'What to revise' : 'Objectives from your import'}</div><div class="card__sub">${isMap ? 'Use these objectives as a checklist' : 'Use these to guide your own study'}</div></div></div>
       ${topic.objectives.length
         ? `<ul class="objectives">${topic.objectives.map((o) => `<li>${icon('check')}<span>${esc(o.text)}</span></li>`).join('')}</ul>`
         : `<p class="small muted">No objectives were included for this topic.</p>`}
-      <div class="note" style="margin-top:14px">${icon('info')}<div>REVIX does not invent lesson content for imported topics. Add the topic’s lesson material, or use this as a checklist while you revise from your school resources.</div></div>
+      <div class="note" style="margin-top:14px">${icon('info')}<div>${isMap
+        ? 'This is a topic map entry, not a full lesson. REVIX does not invent lesson content for it. Use the objectives as a checklist and revise from your school resources.'
+        : 'REVIX does not invent lesson content for imported topics. Add the topic’s lesson material, or use this as a checklist while you revise from your school resources.'}</div></div>
     </section>
     <section class="card">
       <div class="card__head"><div><div class="card__title">Your notes</div><div class="card__sub">Write what you learn from your school resources</div></div></div>

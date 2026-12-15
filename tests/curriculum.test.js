@@ -9,6 +9,8 @@ const subjectIds = new Set(SUBJECTS.map((s) => s.id));
 const topicIds = new Set(TOPICS.map((t) => t.id));
 const questionIds = new Set();
 const flashcardIds = new Set();
+const fullTopics = TOPICS.filter((t) => !t.outline);
+const mapTopics = TOPICS.filter((t) => t.source === 'revix-map');
 
 const pointsOf = (q) => q.points ?? [];
 
@@ -22,12 +24,40 @@ describe('curriculum integrity', () => {
   test('every school subject has REVIX library topics', () => {
     for (const subject of SUBJECTS) {
       expect(subject.library, `${subject.id} should be in the library`).toBe(true);
-      expect(TOPICS.some((t) => t.subject === subject.id), `${subject.id} has no topics`).toBe(true);
+      expect(fullTopics.some((t) => t.subject === subject.id), `${subject.id} has no full topics`).toBe(true);
+    }
+  });
+
+  test('every subject has a Year 10 and Year 11 topic map', () => {
+    for (const subject of SUBJECTS) {
+      const map = mapTopics.filter((t) => t.subject === subject.id);
+      expect(map.length, `${subject.id} has no map topics`).toBeGreaterThanOrEqual(8);
+      expect(map.some((t) => t.year === 10), `${subject.id} has no Year 10 map topic`).toBe(true);
+      expect(map.some((t) => t.year === 11), `${subject.id} has no Year 11 map topic`).toBe(true);
+      for (const topic of map) {
+        expect(topic.outline, `${topic.id} should be an outline`).toBe(true);
+        expect(topic.source, `${topic.id} should be marked as a REVIX map topic`).toBe('revix-map');
+        expect(topic.title.length, topic.id).toBeGreaterThan(3);
+        expect(topic.subtitle.length, topic.id).toBeGreaterThan(3);
+        expect(topic.objectives.length, topic.id).toBeGreaterThanOrEqual(3);
+        expect(topic.sections.length, topic.id).toBe(0);
+        expect(topic.skillsCheck.length, topic.id).toBe(0);
+      }
+    }
+  });
+
+  test('topic map entries are unique and use real subjects', () => {
+    const ids = new Set();
+    for (const topic of mapTopics) {
+      expect(ids.has(topic.id), `duplicate map id ${topic.id}`).toBe(false);
+      ids.add(topic.id);
+      expect(subjectIds.has(topic.subject), `${topic.id} has an unknown subject`).toBe(true);
+      expect([10, 11].includes(topic.year), `${topic.id} has an invalid year`).toBe(true);
     }
   });
 
   test('every topic is complete and connected', () => {
-    for (const topic of TOPICS) {
+    for (const topic of fullTopics) {
       const where = `topic ${topic.id}`;
       expect(topic.id, where).toMatch(/^[a-z0-9-]+$/);
       expect(subjectIds.has(topic.subject), `${where} has an unknown subject`).toBe(true);
@@ -51,7 +81,7 @@ describe('curriculum integrity', () => {
   });
 
   test('every question is answerable and has a marking scheme', () => {
-    for (const topic of TOPICS) {
+    for (const topic of fullTopics) {
       expect(topic.skillsCheck.length, topic.id).toBeGreaterThanOrEqual(5);
       expect(topic.exam.length, topic.id).toBeGreaterThanOrEqual(2);
       const sectionIds = new Set(topic.sections.map((s) => s.id));
@@ -89,7 +119,7 @@ describe('curriculum integrity', () => {
   });
 
   test('every skills check marks its own model answer well', () => {
-    for (const topic of TOPICS) {
+    for (const topic of fullTopics) {
       for (const q of [...topic.skillsCheck, ...topic.exam]) {
         if (!q.model || q.needsHumanReview) continue;
         if (!['short', 'extended'].includes(q.type ?? 'short')) continue;
@@ -101,7 +131,7 @@ describe('curriculum integrity', () => {
 
   test('new library topics mark their model answers at full marks', () => {
     const originalSubjects = new Set(['maths', 'biology', 'chemistry', 'physics', 'english', 'geography', 'computer-science']);
-    for (const topic of TOPICS.filter((t) => !originalSubjects.has(t.subject))) {
+    for (const topic of fullTopics.filter((t) => !originalSubjects.has(t.subject))) {
       const inline = topic.sections.flatMap((s) => s.blocks.filter((b) => b.type === 'check').map((b) => b.question));
       for (const q of [...topic.skillsCheck, ...topic.exam, ...inline]) {
         if (!q.model || !['short', 'extended'].includes(q.type ?? 'short')) continue;
@@ -112,7 +142,7 @@ describe('curriculum integrity', () => {
   });
 
   test('every flashcard is unique and attached to a real topic', () => {
-    for (const topic of TOPICS) {
+    for (const topic of fullTopics) {
       expect(topic.flashcards.length, topic.id).toBeGreaterThanOrEqual(4);
       for (const card of topic.flashcards) {
         expect(flashcardIds.has(card.id), `duplicate flashcard ${card.id}`).toBe(false);
@@ -125,7 +155,7 @@ describe('curriculum integrity', () => {
 
   test('lesson blocks are renderable and inline checks are valid', () => {
     const allowed = new Set(['text', 'terms', 'formula', 'list', 'callout', 'poem', 'steps', 'diagram', 'check', 'try', 'sort']);
-    for (const topic of TOPICS) {
+    for (const topic of fullTopics) {
       for (const section of topic.sections) {
         expect(section.id).toMatch(/^s\d+$/);
         expect(section.title?.length).toBeGreaterThan(2);

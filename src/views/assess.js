@@ -321,11 +321,11 @@ export function bindSkillsResults(root, params) {
 export function renderExam(params) {
   const topic = topicById(params.topicId, store.state);
   if (!topic) return emptyState({ title: 'Topic not found', text: 'This topic is not in your curriculum.' });
+  if (topic.outline) return emptyState({ title: 'No exam content', text: 'This topic is an outline, so it has no exam practice yet.', action: `<a class="btn btn--primary" href="#/topic/${topic.id}">Back to topic</a>` });
   if (!topic.exam?.length) {
     return emptyState({ title: 'No exam questions yet', text: 'This topic does not have exam practice yet.', action: `<a class="btn btn--primary" href="#/topic/${topic.id}">Back to topic</a>` });
   }
   if (params.qIndex === 'results') return renderExamResults(topic);
-  if (topic.outline) return emptyState({ title: 'No exam content', text: 'This imported topic has no lesson content yet.' });
 
   const ts = ensureTopic(topic.id);
   const mastery = computeMastery(topic, ts, new Date());
